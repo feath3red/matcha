@@ -57,7 +57,7 @@ class ScreensTest {
             shot("home")
             listOf(
                 R.string.feed, R.string.look, R.string.player, R.string.streak_title,
-                R.string.ghost, R.string.general, R.string.faq,
+                R.string.region, R.string.ghost, R.string.general, R.string.faq,
             ).forEach { page ->
                 press(page)
                 shot(text.resources.getResourceEntryName(page))

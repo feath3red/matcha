@@ -7,6 +7,9 @@ core = "1.19.1"
 shapes = "1.1.0"
 junit = "4.13.2"
 robolectric = "4.16"
+okhttp = "4.12.0"
+revancedCli = "6.0.0"
+revancedCliSha256 = "c25549bc17d59d2eb94fa5f86e60e9b77a02772ca88f7050f8f1276f923a9958"
 
 [libraries]
 kotlin-gradle = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
@@ -20,6 +23,7 @@ core-ktx = { module = "androidx.core:core-ktx", version.ref = "core" }
 graphics-shapes = { module = "androidx.graphics:graphics-shapes", version.ref = "shapes" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

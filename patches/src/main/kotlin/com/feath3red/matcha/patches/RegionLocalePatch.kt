@@ -1,0 +1,115 @@
+package com.feath3red.matcha.patches
+
+import app.revanced.patcher.extensions.addInstructions
+import app.revanced.patcher.patch.BytecodePatchContext
+import app.revanced.patcher.patch.PatchException
+import app.revanced.patcher.patch.bytecodePatch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
+import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import java.util.logging.Logger
+
+private const val REGION = "${HOOKS}RegionHooks;"
+private const val PHONE = "Landroid/telephony/TelephonyManager;"
+private const val LOCALE = "Ljava/util/Locale;"
+private const val CATEGORY = "Ljava/util/Locale\$Category;"
+private const val TEXT = "Ljava/lang/String;"
+
+private fun hook(name: String, parameters: List<String>, result: String) =
+    ImmutableMethodReference(REGION, name, parameters, result)
+
+private fun phoneHook(name: String, vararg parameters: String) =
+    "$PHONE->$name(${parameters.joinToString("")})$TEXT" to hook(name, listOf(PHONE, *parameters), TEXT)
+
+/** Android calls and what runs instead. Android's names can't be obfuscated, so these don't depend on TikTok's version. */
+private val replacements = mapOf(
+    phoneHook("getSimCountryIso"),
+    phoneHook("getNetworkCountryIso"),
+    phoneHook("getNetworkCountryIso", "I"),
+    phoneHook("getSimOperator"),
+    phoneHook("getNetworkOperator"),
+    "$LOCALE->getDefault()$LOCALE" to hook("getDefault", emptyList(), LOCALE),
+    "$LOCALE->getDefault($CATEGORY)$LOCALE" to hook("getDefault", listOf(CATEGORY), LOCALE),
+)
+
+private fun Instruction.replacement(): MethodReference? {
+    val method = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    // Skips the string work for every unrelated call.
+    if (method.definingClass != PHONE && method.definingClass != LOCALE) return null
+    return replacements["${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"]
+}
+
+private fun Method.callsRegion() = implementation?.instructions?.any { it.replacement() != null } == true
+
+/** Swaps every matching call for a static one with the same registers. Returns how many were swapped. */
+private fun BytecodePatchContext.replaceCalls(): Int {
+    var count = 0
+    classDefs.filter { type -> !type.type.startsWith(HOOKS) && type.methods.any { it.callsRegion() } }.forEach { type ->
+        classDefs.getOrReplaceMutable(type).methods.filter { it.callsRegion() }.forEach { method ->
+            val code = method.implementation!!
+            code.instructions.toList().forEachIndexed { index, call ->
+                val target = call.replacement() ?: return@forEachIndexed
+                val swapped = when (call) {
+                    is Instruction35c -> BuilderInstruction35c(
+                        Opcode.INVOKE_STATIC, call.registerCount,
+                        call.registerC, call.registerD, call.registerE, call.registerF, call.registerG, target,
+                    )
+                    is Instruction3rc ->
+                        BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, call.startRegister, call.registerCount, target)
+                    else -> return@forEachIndexed
+                }
+                code.replaceInstruction(index, swapped)
+                count++
+            }
+        }
+    }
+    return count
+}
+
+/** Changes region parameters in requests built with OkHttp. Returns false if OkHttp is missing or renamed. */
+private fun BytecodePatchContext.hookRequests(): Boolean {
+    val builder = classDefs["Lokhttp3/Request\$Builder;"] ?: return false
+    fun Method.takes(vararg types: String) = parameterTypes.map { it.toString() } == types.toList()
+    val methods = classDefs.getOrReplaceMutable(builder).methods
+    val url = methods.firstOrNull { it.name == "url" && it.takes(TEXT) } ?: return false
+    url.addInstructions(
+        0,
+        """
+            invoke-static/range { p1 .. p1 }, $REGION->url($TEXT)$TEXT
+            move-result-object p1
+        """,
+    )
+    methods.filter { (it.name == "header" || it.name == "addHeader") && it.takes(TEXT, TEXT) }.forEach {
+        it.addInstructions(
+            0,
+            """
+                invoke-static/range { p1 .. p2 }, $REGION->header($TEXT$TEXT)$TEXT
+                move-result-object p2
+            """,
+        )
+    }
+    return true
+}
+
+@Suppress("unused")
+val regionLocalePatch = bytecodePatch(
+    name = "Region and language",
+    description = "Reports the country, mobile network and language chosen in the MaTcha app.",
+) {
+    compatibleWith("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
+    dependsOn(settingsPatch)
+    apply {
+        val log = Logger.getLogger("MaTcha")
+        val calls = replaceCalls()
+        if (calls == 0) throw PatchException("The app never asks Android for its region")
+        log.info("Replaced $calls region calls")
+        if (!hookRequests()) log.warning("OkHttp wasn't found, so request addresses aren't rewritten")
+    }
+}

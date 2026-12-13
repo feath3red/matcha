@@ -1,0 +1,5 @@
+# The patches call these by name.
+-keep class com.feath3red.matcha.hooks.Matcha { public static void start(android.content.Context); }
+-keep class com.feath3red.matcha.hooks.RegionHooks { public static *** *(...); }
+# Everything else, Kotlin included, moves here so it can't replace TikTok's own classes.
+-repackageclasses com.feath3red.matcha.hooks.internal

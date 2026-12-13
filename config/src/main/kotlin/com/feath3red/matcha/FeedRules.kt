@@ -18,7 +18,7 @@ fun splitWords(text: String): List<String> =
     text.split(',', '\n').map { it.trim().lowercase() }.filter { it.isNotEmpty() }.distinct()
 
 /** Decides which posts the feed hides. It has no TikTok code in it, so it can be tested alone. */
-fun Settings.hides(clip: Clip): Boolean {
+fun Config.hides(clip: Clip): Boolean {
     if (clip.isAd) return this[Keys.hideAds]
     if (clip.isLive) return this[Keys.hideLive]
     if (clip.isStory) return this[Keys.hideStories]

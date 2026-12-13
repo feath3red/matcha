@@ -10,8 +10,6 @@ import android.content.Context
 import android.content.Intent
 import java.time.ZonedDateTime
 
-private val TIKTOK_PACKAGES = listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
-
 fun nextReminder(now: ZonedDateTime, minuteOfDay: Int): ZonedDateTime {
     val today = now.withHour(minuteOfDay / 60).withMinute(minuteOfDay % 60).withSecond(0).withNano(0)
     return if (today.isAfter(now)) today else today.plusDays(1)

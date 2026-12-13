@@ -16,15 +16,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.feath3red.matcha.*
 import com.feath3red.matcha.R
 import java.io.IOException
+import java.util.Locale
 
 @Composable
 private fun labels(vararg ids: Int) = ids.map { stringResource(it) }
@@ -142,17 +146,44 @@ fun GhostPage(settings: Settings) {
     }
 }
 
+@Composable
+fun RegionPage(settings: Settings) {
+    val saved = settings[Keys.regionCode]
+    val locale = LocalConfiguration.current.locales[0]
+    Notice(null, stringResource(R.string.region_explain))
+    Section(R.string.region_pick) {
+        FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(saved.isEmpty(), { settings[Keys.regionCode] = "" }, { Text(stringResource(R.string.region_phone)) })
+            REGIONS.forEach { region ->
+                FilterChip(
+                    saved == region.code,
+                    { settings[Keys.regionCode] = region.code },
+                    { Text(Locale("", region.code).getDisplayCountry(locale)) },
+                )
+            }
+        }
+        CodeRow(settings, Keys.regionCode, R.string.region_code, R.string.region_code_hint, 2, KeyboardType.Ascii)
+        AnimatedVisibility(saved.isNotEmpty() && REGIONS.none { it.code == saved }) {
+            CodeRow(settings, Keys.regionOperator, R.string.region_operator, R.string.region_operator_hint, 6, KeyboardType.Number)
+        }
+        SwitchRow(
+            stringResource(R.string.region_language), settings[Keys.regionLanguage], stringResource(R.string.region_language_sub),
+        ) { settings[Keys.regionLanguage] = it }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StreakPage(settings: Settings) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var picking by rememberSaveable { mutableStateOf(false) }
     fun turn(on: Boolean) {
         settings[Keys.streakReminder] = on
         StreakReminder.schedule(context, settings)
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) turn(true) else toast(context, context.getString(R.string.streak_denied))
+        if (granted) turn(true) else toast(context, resources.getString(R.string.streak_denied))
     }
     Notice(null, stringResource(R.string.streak_explain))
     MatchaCard {
@@ -203,6 +234,7 @@ fun StreakPage(settings: Settings) {
 @Composable
 fun GeneralPage(settings: Settings, onLanguageChanged: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val message = try {
@@ -212,7 +244,7 @@ fun GeneralPage(settings: Settings, onLanguageChanged: () -> Unit) {
         } catch (_: Exception) {
             R.string.file_failed
         }
-        toast(context, context.getString(message))
+        toast(context, resources.getString(message))
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -221,10 +253,10 @@ fun GeneralPage(settings: Settings, onLanguageChanged: () -> Unit) {
             val language = settings[Keys.language]
             val count = settings.import(stream.bufferedReader().use { it.readText() })
             StreakReminder.schedule(context, settings)
-            toast(context, context.getString(R.string.imported, count))
+            toast(context, resources.getString(R.string.imported, count))
             if (settings[Keys.language] != language) onLanguageChanged()
         } catch (_: Exception) {
-            toast(context, context.getString(R.string.file_failed))
+            toast(context, resources.getString(R.string.file_failed))
         }
     }
     Section(R.string.language) {

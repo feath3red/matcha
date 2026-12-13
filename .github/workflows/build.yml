@@ -19,11 +19,15 @@ jobs:
           java-version: 21
           cache: gradle
       - run: chmod +x gradlew
-      - run: ./gradlew testDebugUnitTest assembleDebug
+      - run: ./gradlew testDebugUnitTest :config:test :patches:test :patches:bundle :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: matcha-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matcha-patches
+          path: patches/build/libs/*.rvp
       - uses: actions/upload-artifact@v4
         if: always()
         with:

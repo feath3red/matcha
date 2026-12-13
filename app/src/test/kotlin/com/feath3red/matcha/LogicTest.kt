@@ -1,10 +1,12 @@
 package com.feath3red.matcha
 
 import android.content.Context
+import android.net.Uri
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
@@ -61,6 +63,24 @@ class LogicTest {
         assertEquals(1, loaded)
         assertEquals(0, settings[Keys.minLikes])
         assertThrows(IllegalArgumentException::class.java) { settings.import("""{"app":"other"}""") }
+    }
+
+    @Test fun `TikTok receives every setting`() {
+        settings[Keys.regionCode] = "JP"
+        settings[Keys.minLikes] = 10
+        val bundle = settings.toBundle()
+        @Suppress("DEPRECATION")
+        val received = Snapshot(bundle.keySet().associateWith { bundle.get(it) })
+        assertEquals(Keys.all.size, bundle.size())
+        Keys.all.forEach { assertEquals(settings[it], received[it]) }
+    }
+
+    @Test fun `other apps can't read the settings`() {
+        Robolectric.setupContentProvider(ConfigProvider::class.java, CONFIG_AUTHORITY)
+        val resolver = RuntimeEnvironment.getApplication().contentResolver
+        assertThrows(SecurityException::class.java) {
+            resolver.call(Uri.parse("content://$CONFIG_AUTHORITY"), CONFIG_METHOD, null, null)
+        }
     }
 
     @Test fun `versions compare by number`() {

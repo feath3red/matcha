@@ -25,6 +25,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Read only. ConfigProvider refuses every caller except TikTok. -->
+        <provider
+            android:name=".ConfigProvider"
+            android:authorities="com.feath3red.matcha.config"
+            android:exported="true" />
         <receiver
             android:name=".StreakReminder"
             android:exported="false">

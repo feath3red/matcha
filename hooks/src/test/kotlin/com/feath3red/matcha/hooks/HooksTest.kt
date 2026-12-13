@@ -1,0 +1,73 @@
+package com.feath3red.matcha.hooks
+
+import android.content.Context
+import android.os.Bundle
+import android.telephony.TelephonyManager
+import com.feath3red.matcha.Keys
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.util.Locale
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class HooksTest {
+    private val app get() = RuntimeEnvironment.getApplication()
+    private val saved get() = app.getSharedPreferences("matcha_hooks", Context.MODE_PRIVATE)
+    private val phone get() = app.getSystemService(TelephonyManager::class.java)
+
+    private fun receive(vararg values: Pair<String, String>) =
+        Matcha.accept(Bundle().apply { values.forEach { (id, value) -> putString(id, value) } }, saved)
+
+    @Before fun setUp() {
+        receive()
+        shadowOf(phone).setSimCountryIso("ru")
+        shadowOf(phone).setSimOperator("25001")
+    }
+
+    @Test fun `without a region the phone answers`() {
+        assertEquals("ru", RegionHooks.getSimCountryIso(phone))
+        assertEquals("25001", RegionHooks.getSimOperator(phone))
+        assertEquals(Locale.getDefault(), RegionHooks.getDefault())
+        assertEquals("https://www.tiktok.com/?region=RU", RegionHooks.url("https://www.tiktok.com/?region=RU"))
+        assertEquals("RU", RegionHooks.header("region", "RU"))
+        assertNull(RegionHooks.url(null))
+    }
+
+    @Test fun `a chosen region answers everywhere`() {
+        receive(Keys.regionCode.id to "JP")
+        assertEquals("jp", RegionHooks.getSimCountryIso(phone))
+        assertEquals("jp", RegionHooks.getNetworkCountryIso(phone))
+        assertEquals("jp", RegionHooks.getNetworkCountryIso(phone, 0))
+        assertEquals("44010", RegionHooks.getSimOperator(phone))
+        assertEquals("44010", RegionHooks.getNetworkOperator(phone))
+        assertEquals(Locale("ja", "JP"), RegionHooks.getDefault())
+        assertEquals(Locale("ja", "JP"), RegionHooks.getDefault(Locale.Category.FORMAT))
+        assertEquals("https://www.tiktok.com/?region=JP", RegionHooks.url("https://www.tiktok.com/?region=RU"))
+        assertEquals("JP", RegionHooks.header("sys_region", "RU"))
+        assertEquals("gzip", RegionHooks.header("Accept-Encoding", "gzip"))
+    }
+
+    @Test fun `the last settings are used when MaTcha is missing`() {
+        receive(Keys.regionCode.id to "DE")
+        Matcha.start(app)
+        assertEquals("de", RegionHooks.getSimCountryIso(phone))
+    }
+
+    @Test fun `a deleted message stays readable`() {
+        DeletedMessages(app, null).use { messages ->
+            messages.received("1", "chat", "Привет", 1000)
+            messages.received("1", "chat", "", 1000)
+            assertEquals("Привет", messages.find("1")!!.label)
+            assertEquals("Привет\nУдалено отправителем", messages.deleted("1")!!.label)
+            assertNull(messages.deleted("unknown"))
+            assertEquals(1, messages.forgetBefore(1001))
+            assertNull(messages.find("1"))
+        }
+    }
+}

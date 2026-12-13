@@ -29,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.feath3red.matcha.*
 import com.feath3red.matcha.R
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -43,35 +44,26 @@ fun MatchaCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, con
 }
 
 @Composable
-private fun IconBubble(@DrawableRes icon: Int) {
-    Box(
-        Modifier.size(42.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(22.dp), MaterialTheme.colorScheme.onPrimaryContainer)
-    }
-}
-
-@Composable
-fun Tile(@DrawableRes icon: Int, title: String, subtitle: String, modifier: Modifier, onClick: () -> Unit) {
+fun Tile(@DrawableRes icon: Int, title: String, modifier: Modifier, subtitle: String? = null, onClick: () -> Unit) {
     MatchaCard(modifier, onClick) {
-        Column(Modifier.padding(16.dp)) {
-            IconBubble(icon)
-            Spacer(Modifier.height(16.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.padding(18.dp)) {
+            Icon(painterResource(icon), null, Modifier.size(26.dp))
+            Spacer(Modifier.height(22.dp))
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            subtitle?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
 
 /** One line inside a [MatchaCard]. Related lines share a card. */
 @Composable
-fun ActionRow(@DrawableRes icon: Int, title: String, subtitle: String? = null, badge: String? = null, onClick: () -> Unit) {
+fun ActionRow(@DrawableRes icon: Int, title: String, badge: String? = null, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     ListItem(
-        headlineContent = { Text(title, fontWeight = FontWeight.SemiBold) },
-        supportingContent = subtitle?.let { { Text(it) } },
-        leadingContent = { IconBubble(icon) },
+        headlineContent = { Text(title, fontWeight = FontWeight.Bold) },
+        leadingContent = { Icon(painterResource(icon), null, Modifier.size(24.dp)) },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 badge?.let {
@@ -166,6 +158,26 @@ fun NumberRow(settings: Settings, key: Num, @StringRes title: Int, @StringRes hi
         isError = !valid,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+}
+
+/** A short code. The last valid one stays saved while another is being typed. */
+@Composable
+fun CodeRow(settings: Settings, key: Key<String>, @StringRes title: Int, @StringRes hint: Int, length: Int, keyboard: KeyboardType) {
+    val saved = settings[key]
+    var text by rememberSaveable(saved) { mutableStateOf(saved) }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { typed ->
+            text = typed.trim().uppercase(Locale.ROOT).take(length)
+            key.parse(text)?.let { settings[key] = it }
+        },
+        label = { Text(stringResource(title)) },
+        supportingText = { Text(stringResource(hint)) },
+        isError = key.parse(text) == null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboard),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
     )
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -24,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -39,7 +41,7 @@ import kotlinx.coroutines.withContext
 
 enum class Screen(@StringRes val title: Int) {
     Home(R.string.app_name), Feed(R.string.feed), Look(R.string.look), Player(R.string.player),
-    Streak(R.string.streak_title), Ghost(R.string.ghost), General(R.string.general), Faq(R.string.faq),
+    Streak(R.string.streak_title), Region(R.string.region), Ghost(R.string.ghost), General(R.string.general), Faq(R.string.faq),
 }
 
 fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
@@ -74,6 +76,7 @@ fun MatchaApp(settings: Settings, onLanguageChanged: () -> Unit) {
                         Screen.Look -> LookPage(settings)
                         Screen.Player -> PlayerPage(settings)
                         Screen.Streak -> StreakPage(settings)
+                        Screen.Region -> RegionPage(settings)
                         Screen.Ghost -> GhostPage(settings)
                         Screen.General -> GeneralPage(settings, onLanguageChanged)
                         Screen.Faq -> FaqPage()
@@ -118,7 +121,13 @@ private fun HomePage(settings: Settings, scroll: ScrollState, open: (Screen) -> 
         Column(Modifier.background(colors.primaryContainer)) {
             Hero()
             // The rounded top edge of the sheet
-            Box(Modifier.fillMaxWidth().height(28.dp).background(colors.surface, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)))
+            Box(
+                Modifier.fillMaxWidth().height(28.dp)
+                    .background(colors.surface, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(width = 48.dp, height = 4.dp).background(colors.outlineVariant, CircleShape))
+            }
         }
         Column(
             Modifier
@@ -128,32 +137,32 @@ private fun HomePage(settings: Settings, scroll: ScrollState, open: (Screen) -> 
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             TileRow {
-                Tile(R.drawable.ic_filter, stringResource(R.string.feed), stringResource(R.string.feed_sub), it) { open(Screen.Feed) }
-                Tile(R.drawable.ic_palette, stringResource(R.string.look), stringResource(R.string.look_sub), it) { open(Screen.Look) }
+                Tile(R.drawable.ic_filter, stringResource(R.string.feed), it) { open(Screen.Feed) }
+                Tile(R.drawable.ic_palette, stringResource(R.string.look), it) { open(Screen.Look) }
             }
             TileRow {
                 val reminder =
-                    if (settings[Keys.streakReminder]) stringResource(R.string.streak_at, clock(settings[Keys.streakMinute]))
-                    else stringResource(R.string.streak_off)
-                Tile(R.drawable.ic_play, stringResource(R.string.player), stringResource(R.string.player_sub), it) { open(Screen.Player) }
-                Tile(R.drawable.ic_flame, stringResource(R.string.streak_title), reminder, it) { open(Screen.Streak) }
+                    if (settings[Keys.streakReminder]) stringResource(R.string.streak_at, clock(settings[Keys.streakMinute])) else null
+                Tile(R.drawable.ic_play, stringResource(R.string.player), it) { open(Screen.Player) }
+                Tile(R.drawable.ic_flame, stringResource(R.string.streak_title), it, reminder) { open(Screen.Streak) }
             }
             MatchaCard {
                 ActionRow(
-                    R.drawable.ic_ghost, stringResource(R.string.ghost), stringResource(R.string.ghost_sub),
+                    R.drawable.ic_region, stringResource(R.string.region), settings[Keys.regionCode].ifEmpty { null },
+                ) { open(Screen.Region) }
+                ActionRow(
+                    R.drawable.ic_ghost, stringResource(R.string.ghost),
                     stringResource(R.string.ghost_count, Keys.ghost.count { settings[it] }, Keys.ghost.size),
                 ) { open(Screen.Ghost) }
-                ActionRow(R.drawable.ic_tune, stringResource(R.string.general), stringResource(R.string.general_sub)) {
-                    open(Screen.General)
-                }
+                ActionRow(R.drawable.ic_tune, stringResource(R.string.general)) { open(Screen.General) }
             }
             Notice(stringResource(R.string.preview_title), stringResource(R.string.preview_text))
             SectionTitle(R.string.community)
             MatchaCard {
-                ActionRow(R.drawable.ic_send, stringResource(R.string.telegram), "@matchamod") {
+                ActionRow(R.drawable.ic_send, stringResource(R.string.telegram)) {
                     openLink(context, "https://t.me/matchamod")
                 }
-                ActionRow(R.drawable.ic_code, stringResource(R.string.github), "feath3red/matcha") { openLink(context, REPO_URL) }
+                ActionRow(R.drawable.ic_code, stringResource(R.string.github)) { openLink(context, REPO_URL) }
                 ActionRow(R.drawable.ic_help, stringResource(R.string.faq)) { open(Screen.Faq) }
             }
         }
@@ -184,6 +193,7 @@ fun Notice(title: String?, text: String) {
 @Composable
 private fun Hero() {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var checking by remember { mutableStateOf(false) }
     var found by remember { mutableStateOf<Release?>(null) }
@@ -195,11 +205,11 @@ private fun Hero() {
             try {
                 val release = withContext(Dispatchers.IO) { fetchLatestRelease() }
                 if (release != null && isNewer(release.version, BuildConfig.VERSION_NAME)) found = release
-                else toast(context, context.getString(R.string.up_to_date))
+                else toast(context, resources.getString(R.string.up_to_date))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                toast(context, context.getString(R.string.update_failed))
+                toast(context, resources.getString(R.string.update_failed))
             } finally {
                 checking = false
             }
