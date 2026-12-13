@@ -21,7 +21,7 @@ import java.io.File
 /** Opens every screen in both languages and saves pictures to build/screens. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w400dp-h1000dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w400dp-h1500dp-xhdpi")
 class ScreensTest {
     @get:Rule val compose = createEmptyComposeRule()
 
@@ -55,13 +55,10 @@ class ScreensTest {
                 compose.onNode(hasText(text.getString(title)) and hasClickAction()).performClick()
 
             shot("home")
-            listOf(R.string.feed, R.string.tab_look, R.string.player, R.string.tab_ghost).forEach { tab ->
-                press(tab)
-                shot(text.resources.getResourceEntryName(tab))
-            }
-            press(R.string.tab_home)
-            shot("home")
-            listOf(R.string.streak_title, R.string.general, R.string.faq).forEach { page ->
+            listOf(
+                R.string.feed, R.string.look, R.string.player, R.string.streak_title,
+                R.string.ghost, R.string.general, R.string.faq,
+            ).forEach { page ->
                 press(page)
                 shot(text.resources.getResourceEntryName(page))
                 compose.onNodeWithContentDescription(text.getString(R.string.back)).performClick()

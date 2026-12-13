@@ -113,10 +113,17 @@
     <string name="a4">Nothing. Settings stay on your phone. The app contacts GitHub only when you check for updates.</string>
     <string name="q5">Is this an official TikTok app?</string>
     <string name="a5">No. MaTcha is an independent project and has no connection to TikTok.</string>
-    <string name="tab_home">Home</string>
-    <string name="tab_look">Look</string>
-    <string name="tab_ghost">Ghost</string>
     <string name="tiktok_section">TikTok design</string>
     <string name="material_tiktok">Material 3 style</string>
     <string name="fluent_tiktok_bar">Fluent bottom bar</string>
+    <string name="feed_sub">Filters and ads</string>
+    <string name="look_sub">Colours and avatars</string>
+    <string name="player_sub">Seek bar and speed</string>
+    <string name="ghost_sub">What others see about you</string>
+    <string name="ghost_count">%1$d of %2$d</string>
+    <string name="bar_preview">Preview of the TikTok bottom bar</string>
+    <string name="bar_home">Home</string>
+    <string name="bar_friends">Friends</string>
+    <string name="bar_inbox">Inbox</string>
+    <string name="bar_profile">Profile</string>
 </resources>

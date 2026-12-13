@@ -41,7 +41,7 @@ private fun readable(color: Color, background: Color): Color {
     return target
 }
 
-private fun onColor(color: Color) =
+fun onColor(color: Color) =
     if (contrast(Color.White, color) >= contrast(Moss, color)) Color.White else Moss
 
 @Composable

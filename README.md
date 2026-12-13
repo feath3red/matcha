@@ -15,7 +15,8 @@
 
 **Что работает сейчас**
 - Настройки ленты, плеера, внешнего вида и режима призрака с сохранением на телефоне
-- Чистый Material 3: светлая и тёмная темы, свой цвет, Material You, нижняя панель в стиле Fluent
+- Чистый Material 3: светлая и тёмная темы, свой цвет, Material You
+- Пример нижней панели TikTok в стиле Fluent
 - Ежедневное напоминание об огоньках (сообщения вы отправляете сами)
 - Экспорт и импорт настроек
 - Проверка обновлений через GitHub
@@ -29,7 +30,8 @@
 
 **What works now**
 - Feed, player, appearance and ghost mode settings, saved on your phone
-- Plain Material 3: light and dark themes, custom accent colour, Material You, and a Fluent bottom bar
+- Plain Material 3: light and dark themes, custom accent colour and Material You
+- A preview of TikTok's bottom bar in Fluent style
 - A daily streak reminder (you send the messages yourself)
 - Settings export and import
 - Update checks through GitHub

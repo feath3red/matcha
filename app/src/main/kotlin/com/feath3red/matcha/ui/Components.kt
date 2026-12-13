@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -63,31 +64,30 @@ fun Tile(@DrawableRes icon: Int, title: String, subtitle: String, modifier: Modi
     }
 }
 
+/** One line inside a [MatchaCard]. Related lines share a card. */
 @Composable
-fun ActionCard(@DrawableRes icon: Int, title: String, subtitle: String? = null, badge: String? = null, onClick: () -> Unit) {
-    MatchaCard(onClick = onClick) {
-        Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(icon)
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                subtitle?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun ActionRow(@DrawableRes icon: Int, title: String, subtitle: String? = null, badge: String? = null, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    ListItem(
+        headlineContent = { Text(title, fontWeight = FontWeight.SemiBold) },
+        supportingContent = subtitle?.let { { Text(it) } },
+        leadingContent = { IconBubble(icon) },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                badge?.let {
+                    Text(
+                        it,
+                        Modifier.background(colors.primaryContainer, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = colors.onPrimaryContainer,
+                    )
                 }
+                Icon(painterResource(R.drawable.ic_chevron), null)
             }
-            badge?.let {
-                Text(
-                    it,
-                    Modifier
-                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                )
-            }
-            Icon(painterResource(R.drawable.ic_chevron), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+        },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
+    )
 }
 
 @Composable

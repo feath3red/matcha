@@ -67,6 +67,7 @@ fun LookPage(settings: Settings) {
         ColorRow(settings, Keys.likeColor, R.string.like_color)
     }
     Section(R.string.tiktok_section) {
+        TikTokBarPreview(settings[Keys.fluentTikTokBar], Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
         FlagRow(settings, Keys.materialTikTok, R.string.material_tiktok)
         FlagRow(settings, Keys.fluentTikTokBar, R.string.fluent_tiktok_bar)
     }

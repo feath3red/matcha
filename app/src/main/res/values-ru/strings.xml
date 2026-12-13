@@ -112,10 +112,17 @@
     <string name="a4">Никаких. Настройки хранятся на телефоне. Приложение обращается к GitHub, только когда вы проверяете обновления.</string>
     <string name="q5">Это официальное приложение TikTok?</string>
     <string name="a5">Нет. MaTcha — независимый проект, не связанный с TikTok.</string>
-    <string name="tab_home">Главная</string>
-    <string name="tab_look">Вид</string>
-    <string name="tab_ghost">Призрак</string>
     <string name="tiktok_section">Дизайн TikTok</string>
     <string name="material_tiktok">Стиль Material 3</string>
     <string name="fluent_tiktok_bar">Нижняя панель Fluent</string>
+    <string name="feed_sub">Фильтры и реклама</string>
+    <string name="look_sub">Цвета и аватарки</string>
+    <string name="player_sub">Полоса и скорость</string>
+    <string name="ghost_sub">Что о вас видят другие</string>
+    <string name="ghost_count">%1$d из %2$d</string>
+    <string name="bar_preview">Пример нижней панели TikTok</string>
+    <string name="bar_home">Главная</string>
+    <string name="bar_friends">Друзья</string>
+    <string name="bar_inbox">Входящие</string>
+    <string name="bar_profile">Профиль</string>
 </resources>

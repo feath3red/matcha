@@ -12,17 +12,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -57,21 +57,19 @@ fun clock(minuteOfDay: Int) = "%02d:%02d".format(minuteOfDay / 60, minuteOfDay %
 @Composable
 fun MatchaApp(settings: Settings, onLanguageChanged: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
-    val content = rememberGraphicsLayer()
-    val background = MaterialTheme.colorScheme.surface
+    val homeScroll = rememberScrollState()
     BackHandler(screen != Screen.Home) { screen = Screen.Home }
-    Surface(Modifier.fillMaxSize(), color = background) {
-        Box {
-            AnimatedContent(
-                screen,
-                Modifier.captureTo(content).background(background),
-                transitionSpec = { (fadeIn() + slideInVertically { it / 14 }) togetherWith fadeOut() },
-                label = "screen",
-            ) { shown ->
-                val isTab = Tab.entries.any { it.screen == shown }
-                Page(shown.title.takeIf { shown != Screen.Home }, onBack = if (isTab) null else ({ screen = Screen.Home })) {
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        AnimatedContent(
+            screen,
+            transitionSpec = { (fadeIn() + slideInVertically { it / 14 }) togetherWith fadeOut() },
+            label = "screen",
+        ) { shown ->
+            if (shown == Screen.Home) {
+                HomePage(settings, homeScroll) { screen = it }
+            } else {
+                Page(shown.title, onBack = { screen = Screen.Home }) {
                     when (shown) {
-                        Screen.Home -> HomePage(settings) { screen = it }
                         Screen.Feed -> FeedPage(settings)
                         Screen.Look -> LookPage(settings)
                         Screen.Player -> PlayerPage(settings)
@@ -79,32 +77,24 @@ fun MatchaApp(settings: Settings, onLanguageChanged: () -> Unit) {
                         Screen.Ghost -> GhostPage(settings)
                         Screen.General -> GeneralPage(settings, onLanguageChanged)
                         Screen.Faq -> FaqPage()
+                        Screen.Home -> Unit
                     }
                 }
             }
-            FluentBar(
-                selected = if (Tab.entries.any { it.screen == screen }) screen else Screen.Home,
-                behind = content,
-                modifier = Modifier.align(Alignment.BottomCenter),
-            ) { screen = it }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Page(@StringRes title: Int?, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+private fun Page(@StringRes title: Int, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().imePadding()) {
-        if (title != null) {
-            TopAppBar(
-                title = { Text(stringResource(title), Modifier.semantics { heading() }) },
-                navigationIcon = {
-                    if (onBack != null) {
-                        IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
-                    }
-                },
-            )
-        }
+        TopAppBar(
+            title = { Text(stringResource(title), Modifier.semantics { heading() }) },
+            navigationIcon = {
+                IconButton(onBack) { Icon(painterResource(R.drawable.ic_back), stringResource(R.string.back)) }
+            },
+        )
         Column(
             Modifier
                 .weight(1f)
@@ -114,28 +104,67 @@ private fun Page(@StringRes title: Int?, onBack: (() -> Unit)?, content: @Compos
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             content()
-            Spacer(Modifier.navigationBarsPadding().height(BarSpace))
+            Spacer(Modifier.navigationBarsPadding().height(16.dp))
+        }
+    }
+}
+
+/** A flat matcha header with the settings on a rounded sheet below it. */
+@Composable
+private fun HomePage(settings: Settings, scroll: ScrollState, open: (Screen) -> Unit) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+        Column(Modifier.background(colors.primaryContainer)) {
+            Hero()
+            // The rounded top edge of the sheet
+            Box(Modifier.fillMaxWidth().height(28.dp).background(colors.surface, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)))
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            TileRow {
+                Tile(R.drawable.ic_filter, stringResource(R.string.feed), stringResource(R.string.feed_sub), it) { open(Screen.Feed) }
+                Tile(R.drawable.ic_palette, stringResource(R.string.look), stringResource(R.string.look_sub), it) { open(Screen.Look) }
+            }
+            TileRow {
+                val reminder =
+                    if (settings[Keys.streakReminder]) stringResource(R.string.streak_at, clock(settings[Keys.streakMinute]))
+                    else stringResource(R.string.streak_off)
+                Tile(R.drawable.ic_play, stringResource(R.string.player), stringResource(R.string.player_sub), it) { open(Screen.Player) }
+                Tile(R.drawable.ic_flame, stringResource(R.string.streak_title), reminder, it) { open(Screen.Streak) }
+            }
+            MatchaCard {
+                ActionRow(
+                    R.drawable.ic_ghost, stringResource(R.string.ghost), stringResource(R.string.ghost_sub),
+                    stringResource(R.string.ghost_count, Keys.ghost.count { settings[it] }, Keys.ghost.size),
+                ) { open(Screen.Ghost) }
+                ActionRow(R.drawable.ic_tune, stringResource(R.string.general), stringResource(R.string.general_sub)) {
+                    open(Screen.General)
+                }
+            }
+            Notice(stringResource(R.string.preview_title), stringResource(R.string.preview_text))
+            SectionTitle(R.string.community)
+            MatchaCard {
+                ActionRow(R.drawable.ic_send, stringResource(R.string.telegram), "@matchamod") {
+                    openLink(context, "https://t.me/matchamod")
+                }
+                ActionRow(R.drawable.ic_code, stringResource(R.string.github), "feath3red/matcha") { openLink(context, REPO_URL) }
+                ActionRow(R.drawable.ic_help, stringResource(R.string.faq)) { open(Screen.Faq) }
+            }
         }
     }
 }
 
 @Composable
-private fun HomePage(settings: Settings, open: (Screen) -> Unit) {
-    val context = LocalContext.current
-    Hero()
-    Notice(stringResource(R.string.preview_title), stringResource(R.string.preview_text))
+private fun TileRow(content: @Composable RowScope.(Modifier) -> Unit) {
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        val tile = Modifier.weight(1f).fillMaxHeight()
-        val reminder =
-            if (settings[Keys.streakReminder]) stringResource(R.string.streak_at, clock(settings[Keys.streakMinute]))
-            else stringResource(R.string.streak_off)
-        Tile(R.drawable.ic_flame, stringResource(R.string.streak_title), reminder, tile) { open(Screen.Streak) }
-        Tile(R.drawable.ic_tune, stringResource(R.string.general), stringResource(R.string.general_sub), tile) { open(Screen.General) }
+        content(Modifier.weight(1f).fillMaxHeight())
     }
-    SectionTitle(R.string.community)
-    ActionCard(R.drawable.ic_send, stringResource(R.string.telegram), "@matchamod") { openLink(context, "https://t.me/matchamod") }
-    ActionCard(R.drawable.ic_code, stringResource(R.string.github), "feath3red/matcha") { openLink(context, REPO_URL) }
-    ActionCard(R.drawable.ic_help, stringResource(R.string.faq)) { open(Screen.Faq) }
 }
 
 @Composable
@@ -151,9 +180,6 @@ fun Notice(title: String?, text: String) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
     }
 }
-
-// The logo has white parts, so its badge stays dark in both themes.
-private val HeroGreen = Color(0xFF2A3A24)
 
 @Composable
 private fun Hero() {
@@ -184,21 +210,25 @@ private fun Hero() {
         Modifier.fillMaxWidth().statusBarsPadding().padding(top = 28.dp, bottom = 26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MorphingBadge(HeroGreen)
+        MorphingBadge(Moss) // The logo has white parts, so this stays dark in both themes
         Spacer(Modifier.height(10.dp))
         Text(
             stringResource(R.string.app_name),
             Modifier.semantics { heading() },
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
             style = MaterialTheme.typography.displaySmall,
             fontWeight = FontWeight.Bold,
         )
         Text(
             stringResource(R.string.version_line, BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
         )
         Spacer(Modifier.height(16.dp))
-        FilledTonalButton(::check, enabled = !checking) {
+        val colors = MaterialTheme.colorScheme
+        Button(::check, colors = ButtonDefaults.buttonColors(colors.surface, colors.onSurface)) {
+            Icon(painterResource(R.drawable.ic_refresh), null, Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
             Text(stringResource(if (checking) R.string.checking else R.string.check_updates))
         }
     }
