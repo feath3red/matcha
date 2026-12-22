@@ -97,4 +97,13 @@ class LogicTest {
         assertEquals(14, nextReminder(now, 21 * 60).dayOfMonth)
         assertEquals(13, nextReminder(now, 21 * 60 + 1).dayOfMonth)
     }
+
+    @Test fun importedServersRequireExplicitEntry() {
+        val file = """{"app":"matcha","settings":{"badge_server":"https://a.b.workers.dev"}}"""
+        assertEquals(0, settings.import(file))
+        assertEquals("", settings[Keys.badgeServer])
+        assertNull(badgeOrigin("https://a.b.workers.dev.evil.example"))
+        assertNull(badgeOrigin("https://a.b.workers.dev/path"))
+        assertEquals("https://a.b.workers.dev",badgeOrigin("https://a.b.workers.dev/"))
+    }
 }

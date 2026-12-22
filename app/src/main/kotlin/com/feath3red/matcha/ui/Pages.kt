@@ -72,6 +72,7 @@ fun LookPage(settings: Settings) {
         ColorRow(settings, Keys.likeColor, R.string.like_color)
     }
     Section(R.string.badges) {
+        BadgePreview(settings)
         WordsRow(settings, Keys.badgeServer, R.string.badge_server, R.string.badge_hint)
         FlagRow(settings, Keys.particles, R.string.badge_particles)
         val origin = badgeOrigin(settings[Keys.badgeServer])

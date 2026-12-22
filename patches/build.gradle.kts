@@ -9,7 +9,7 @@ import java.security.MessageDigest
 // The ReVanced patch bundle.
 plugins { id("org.jetbrains.kotlin.jvm") }
 
-version = "0.1.0"
+version = "0.2.0-dev"
 
 java {
     sourceCompatibility = JavaVersion.VERSION_17
