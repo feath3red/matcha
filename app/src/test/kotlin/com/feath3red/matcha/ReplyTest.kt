@@ -29,4 +29,19 @@ class ReplyTest {
         store.disable()
         assertFalse(store.plan().enabled)
     }
+
+    @Test fun unknownChatsAndFailedDispatchAreNotRetried() {
+        val app = RuntimeEnvironment.getApplication()
+        val store = ReplyStore(app)
+        val now = 1800000000000L
+        var calls = 0
+        val bad = ReplyTarget("abc", "ABC", now) { _, _ -> calls++; error("cancelled") }
+        store.configure(ReplyPlan(mapOf("abc" to "ABC"), "🔥", true, 80))
+        assertEquals(0, store.run(app, 80, emptyList(), now))
+        assertEquals(0, store.run(app, 80, listOf(bad), now))
+        assertEquals(0, store.run(app, 80, listOf(bad), now + 1))
+        assertEquals(1, calls)
+        assertTrue(store.status("abc").endsWith("×"))
+        store.disable()
+    }
 }

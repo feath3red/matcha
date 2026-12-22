@@ -31,7 +31,8 @@ class StreakReplies : NotificationListenerService() {
                 .sortedByDescending { it.timestamp }.distinctBy { it.id }
         } catch (_: Exception) { emptyList() }
 
-        private fun target(item: StatusBarNotification): ReplyTarget? {
+        internal fun target(item: StatusBarNotification): ReplyTarget? {
+            if (item.packageName !in TIKTOK_PACKAGES || item.user != android.os.Process.myUserHandle()) return null
             if (Build.VERSION.SDK_INT < 28) return null
             val n = item.notification
             if (n.category != Notification.CATEGORY_MESSAGE || n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
@@ -41,6 +42,7 @@ class StreakReplies : NotificationListenerService() {
             val incoming = style.messages.lastOrNull() ?: return null
             val sender = incoming.person ?: return null
             val name = sender.name?.toString()?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            if (sender.isBot) return null
             val action = n.actions.orEmpty().singleOrNull {
                 it.semanticAction == Notification.Action.SEMANTIC_ACTION_REPLY &&
                     it.actionIntent?.creatorPackage == item.packageName &&

@@ -2,7 +2,7 @@ name: Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, matcha/material-badges-feed]
   pull_request:
 
 permissions:
@@ -20,6 +20,22 @@ jobs:
           cache: gradle
       - run: chmod +x gradlew
       - run: ./gradlew testDebugUnitTest :config:test :patches:test :patches:bundle :app:assembleDebug
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/matcha/material-badges-feed'
+        run: |
+          ./gradlew :app:assembleRelease
+          mkdir preview
+          cp app/build/outputs/apk/release/app-release.apk preview/MaTcha-0.2.0.apk
+          cp patches/build/libs/matcha-patches-0.2.0.rvp preview/
+          cd preview
+          unzip -tq MaTcha-0.2.0.apk
+          unzip -tq matcha-patches-0.2.0.rvp
+          sha256sum *.apk *.rvp > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/matcha/material-badges-feed'
+        with:
+          name: preview-0.2.0
+          path: preview/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: matcha-debug-apk
@@ -54,3 +70,27 @@ jobs:
         with:
           name: badge-panel
           path: server/panel-*.png
+
+  publish_preview:
+    needs: [app, server]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/matcha/material-badges-feed' && github.event.before == 'cc048199f285892a9c0ddc6704cf8c49aa4a011f'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: preview-0.2.0
+          path: preview
+      - name: Publish tested MaTcha preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd preview && sha256sum -c SHA256SUMS.txt)
+          gh release create v0.2.0 --target "$GITHUB_SHA" --prerelease \
+            --title "MaTcha 0.2.0 · Предварительная версия" \
+            --notes-file RELEASE-0.2.0.md preview/MaTcha-0.2.0.apk \
+            preview/matcha-patches-0.2.0.rvp preview/SHA256SUMS.txt
