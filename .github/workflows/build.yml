@@ -44,3 +44,13 @@ jobs:
           node-version: 22
       - run: npm test
         working-directory: server
+      - run: npm install --no-save playwright-core@1.56.1 wrangler@4
+        working-directory: server
+      - run: npx wrangler deploy --dry-run
+        working-directory: server
+      - run: node check-panel.mjs
+        working-directory: server
+      - uses: actions/upload-artifact@v4
+        with:
+          name: badge-panel
+          path: server/panel-*.png

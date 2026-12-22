@@ -49,18 +49,23 @@ private fun Instruction.replacement(): MethodReference? {
         method.name == "setText" && method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/CharSequence;")) {
         return ImmutableMethodReference("${HOOKS}Badges;", "bind", listOf(method.definingClass, "Ljava/lang/CharSequence;"), "V")
     }
+    if (method.definingClass == "Landroid/widget/SeekBar;" &&
+        (opcode == Opcode.INVOKE_VIRTUAL || opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+        method.name == "setProgress" && method.parameterTypes.map { it.toString() } == listOf("I")) {
+        return ImmutableMethodReference("${HOOKS}Player;", "progress", listOf(method.definingClass, "I"), "V")
+    }
     // Skips the string work for every unrelated call.
     if (method.definingClass != PHONE && method.definingClass != SIM && method.definingClass != LOCALE) return null
     return replacements["${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"]
 }
 
-private fun Method.callsRegion() = implementation?.instructions?.any { it.replacement() != null } == true
+private fun Method.hasMatchaCalls() = implementation?.instructions?.any { it.replacement() != null } == true
 
 /** Swaps every matching call for a static one with the same registers. Returns how many were swapped. */
 private fun BytecodePatchContext.replaceCalls(): Int {
     var count = 0
-    classDefs.filter { type -> !type.type.startsWith(HOOKS) && type.methods.any { it.callsRegion() } }.forEach { type ->
-        classDefs.getOrReplaceMutable(type).methods.filter { it.callsRegion() }.forEach { method ->
+    classDefs.filter { type -> !type.type.startsWith(HOOKS) && type.methods.any { it.hasMatchaCalls() } }.forEach { type ->
+        classDefs.getOrReplaceMutable(type).methods.filter { it.hasMatchaCalls() }.forEach { method ->
             val code = method.implementation!!
             code.instructions.toList().forEachIndexed { index, call ->
                 val target = call.replacement() ?: return@forEachIndexed
@@ -117,8 +122,8 @@ val regionLocalePatch = bytecodePatch(
         val log = Logger.getLogger("MaTcha")
         if (filterRecommendations() == 0) log.warning("FeedItemList.getItems not found: feed filtering disabled")
         val calls = replaceCalls()
-        if (calls == 0) throw PatchException("The app never asks Android for its region")
-        log.info("Replaced $calls region and text calls")
+        if (calls == 0) throw PatchException("No compatible framework calls")
+        log.info("Replaced $calls framework calls")
         if (!hookRequests()) log.warning("OkHttp wasn't found, so request addresses aren't rewritten")
     }
 }

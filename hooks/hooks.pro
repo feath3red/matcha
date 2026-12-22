@@ -5,3 +5,4 @@
 -repackageclasses com.feath3red.matcha.hooks.internal
 -keep class com.feath3red.matcha.hooks.Feed { public static *** *(...); }
 -keep class com.feath3red.matcha.hooks.Badges { public static *** *(...); }
+-keep class com.feath3red.matcha.hooks.Player { public static *** *(...); }

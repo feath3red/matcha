@@ -88,4 +88,18 @@ class HooksTest {
         val all = listOf(Post(now))
         assertSame(all, Feed.filter(all))
     }
+
+    class VideoBar(context: Context) : android.widget.SeekBar(context)
+
+    @Test fun waveAvoidsUnrelatedControls() {
+        val volume = android.widget.SeekBar(app)
+        val original = volume.progressDrawable
+        Player.progress(volume, 40)
+        assertSame(original, volume.progressDrawable)
+        val video = VideoBar(app)
+        val previous = video.progressDrawable
+        Player.progress(video, 35)
+        assertNotSame(previous, video.progressDrawable)
+        assertEquals(35, video.progress)
+    }
 }

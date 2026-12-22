@@ -138,4 +138,6 @@
     <string name="no_browser">Browser unavailable</string>
     <string name="age_limit">Maximum age in days (0 for all)</string>
     <string name="feed_status">Filters require a compatible patched build. Fully filtered batches are kept. Caption skipping is unavailable.</string>
+    <string name="look_status">The patch supports badges and wave color. Avatars and navigation are previews.</string>
+    <string name="player_status">Wave requires a compatible video SeekBar and Material 3. Other playback controls are previews.</string>
 </resources>

@@ -1,5 +1,5 @@
-// MaTcha server: badges, announcements and the shared ad keyword list.
-// Admin calls need the ADMIN_TOKEN secret. A username alone never grants access.
+import { identity } from "./access.js";
+import { panel } from "./panel.js";
 
 const USER = /^[a-z0-9_.]{2,24}$/;
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -15,16 +15,6 @@ class HttpError extends Error {
 const json = (body, status = 200, cache = "no-store") =>
   Response.json(body, { status, headers: { "Cache-Control": cache } });
 
-const digest = async (text) =>
-  new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
-
-async function isAdmin(request, env) {
-  if (typeof env.ADMIN_TOKEN !== "string" || env.ADMIN_TOKEN.length < 32) return false;
-  const sent = (request.headers.get("Authorization") ?? "").replace(/^Bearer /, "");
-  const [a, b] = await Promise.all([digest(sent), digest(env.ADMIN_TOKEN)]);
-  return a.reduce((difference, byte, i) => difference | (byte ^ b[i]), 0) === 0;
-}
-
 function userName(raw) {
   const user = raw.trim().replace(/^@/, "").toLowerCase();
   if (!USER.test(user)) throw new HttpError(400, "Invalid username");
@@ -39,7 +29,22 @@ function text(value, max, name) {
 }
 
 async function body(request) {
-  const raw = await request.text();
+  let raw = "";
+  const reader = request.body?.getReader();
+  if (!reader) throw new HttpError(400, "Missing JSON");
+  const decoder = new TextDecoder();
+  let size = 0;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY) {
+      await reader.cancel();
+      throw new HttpError(413, "Request is too large");
+    }
+    raw += decoder.decode(value, {stream:true});
+  }
+  raw += decoder.decode();
   if (raw.length > MAX_BODY) throw new HttpError(413, "Request is too large");
   let data;
   try {
@@ -57,7 +62,17 @@ const readConfig = async (env) =>
   (await env.STORE.get("config", "json")) ?? { announcement: null, sponsorWords: [] };
 
 async function admin(request, env, path) {
-  if (!(await isAdmin(request, env))) throw new HttpError(401, "Admin token required");
+  const role = await identity(request, env);
+  if (!role) throw new HttpError(401, "Cloudflare Access required");
+  if (path === "/admin" && request.method === "GET") return new Response(panel(role), {
+    headers: {
+      "Content-Type":"text/html; charset=utf-8", "Cache-Control":"private, no-store",
+      "Content-Security-Policy":"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      "Referrer-Policy":"no-referrer", "X-Content-Type-Options":"nosniff",
+    },
+  });
+  if (request.headers.get("Origin") !== new URL(request.url).origin) throw new HttpError(403, "Wrong origin");
+  if (!(await env.WRITES.limit({key:role})).success) return limited();
 
   const badge = path.match(/^\/v1\/admin\/badges\/([^/]+)$/);
   if (badge) {
@@ -76,7 +91,15 @@ async function admin(request, env, path) {
       const data = await body(request);
       const saved = { label: text(data.label, 24, "label"), color: text(data.color, 7, "color") };
       if (!COLOR.test(saved.color)) throw new HttpError(400, "color must look like #88B06A");
-      await env.STORE.put(`badge:${user}`, JSON.stringify(saved));
+      if (/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(saved.label)) throw new HttpError(400, "Invalid label");
+      if ("icon" in data) {
+        if (!["leaf", "gem", "star"].includes(data.icon)) throw new HttpError(400, "Invalid icon");
+        saved.icon = data.icon;
+      }
+      const existing = await env.STORE.list({prefix:"badge:", limit:1000});
+      if (existing.keys.length >= 1000 && !existing.keys.some(k => k.name === "badge:" + user))
+        throw new HttpError(409, "Directory full");
+      await env.STORE.put("badge:" + user, JSON.stringify(saved), {metadata:saved});
       return json({ user, badge: saved });
     }
   }
@@ -99,16 +122,37 @@ async function admin(request, env, path) {
   throw new HttpError(404, "Not found");
 }
 
-async function route(request, env) {
+const limited = () => Response.json({error:"Too many requests"}, {
+  status:429, headers:{"Retry-After":"60","Cache-Control":"no-store"},
+});
+
+async function route(request, env, ctx) {
   const url = new URL(request.url);
-  if (url.pathname.startsWith("/v1/admin/")) return admin(request, env, url.pathname);
+  const privileged = url.pathname === "/admin" || url.pathname.startsWith("/v1/admin/");
+  const key = request.headers.get("CF-Connecting-IP") || "unknown";
+  if (!(await (privileged ? env.ADMIN : env.READS).limit({key})).success) return limited();
+  if (privileged) return admin(request, env, url.pathname);
   if (request.method !== "GET") throw new HttpError(405, "Method not allowed");
+
+  if (url.pathname === "/v1/directory") {
+    const cache = globalThis.caches?.default;
+    const cacheKey = new Request(url.origin + "/v1/directory");
+    const hit = await cache?.match(cacheKey);
+    if (hit) return hit;
+    if (!(await env.ORIGIN.limit({key:"directory"})).success) return limited();
+    const {keys} = await env.STORE.list({prefix:"badge:", limit:1000});
+    const entries = keys.filter(k => k.metadata).map(k => [k.name.slice(6), k.metadata]);
+    const response = json(Object.fromEntries(entries), 200, "public, max-age=300");
+    if (cache && ctx) ctx.waitUntil(cache.put(cacheKey, response.clone()));
+    return response;
+  }
+  if (!(await env.ORIGIN.limit({key:"public"})).success) return limited();
 
   if (url.pathname === "/v1/config") return json(await readConfig(env), 200, "public, max-age=300");
 
   if (url.pathname === "/v1/badges") {
     const names = (url.searchParams.get("users") ?? "").split(",").filter(Boolean);
-    if (names.length === 0 || names.length > 50) throw new HttpError(400, "Send 1 to 50 users");
+    if (names.length === 0 || names.length > 10) throw new HttpError(400, "Send 1 to 10 users");
     const users = [...new Set(names.map(userName))];
     const badges = await Promise.all(users.map((user) => env.STORE.get(`badge:${user}`, "json")));
     return json(Object.fromEntries(users.map((user, i) => [user, badges[i]]).filter(([, badge]) => badge)));
@@ -117,9 +161,9 @@ async function route(request, env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     try {
-      return await route(request, env);
+      return await route(request, env, ctx);
     } catch (error) {
       if (error instanceof HttpError) return json({ error: error.message }, error.status);
       console.error(error);

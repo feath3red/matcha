@@ -61,7 +61,7 @@ fun FeedPage(settings: Settings) {
 @Composable
 fun LookPage(settings: Settings) {
     val colors = MaterialTheme.colorScheme
-    Notice(null, stringResource(R.string.preview_short))
+    Notice(null, stringResource(R.string.look_status))
     Section(R.string.app_section) {
         ChoiceRow(settings, Keys.theme, labels(R.string.theme_system, R.string.theme_light, R.string.theme_dark))
         SwitchRow(
@@ -126,7 +126,7 @@ fun LookPage(settings: Settings) {
 @Composable
 fun PlayerPage(settings: Settings) {
     val colors = MaterialTheme.colorScheme
-    Notice(null, stringResource(R.string.preview_short))
+    Notice(null, stringResource(R.string.player_status))
     Section(R.string.bar_section) {
         SeekBarPreview(
             settings[Keys.wavyBar], settings[Keys.waveHeight], settings[Keys.waveLength], settings[Keys.waveSpeed],

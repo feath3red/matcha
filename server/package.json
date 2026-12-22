@@ -5,5 +5,8 @@
   "scripts": {
     "test": "node --test",
     "deploy": "npx wrangler deploy"
+  },
+  "dependencies": {
+    "jose": "^6.1.0"
   }
 }
