@@ -1,0 +1,5 @@
+#!/bin/bash
+set -e
+mkdir -p dexout
+java -Xmx1600m -cp "kc/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler -nowarn -jvm-target 1.8 -no-stdlib -no-reflect -classpath android.jar:kc/kotlin-stdlib.jar:kc/ann.jar -d local.jar src/*.kt
+java -Xmx1700m -cp bt/lib/d8.jar com.android.tools.r8.R8 --release --min-api 26 --lib android.jar --pg-conf hooks.pro --output dexout local.jar kc/kotlin-stdlib.jar kc/ann.jar

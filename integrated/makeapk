@@ -1,0 +1,15 @@
+#!/bin/bash
+set -eu
+umask 077
+if [ ! -e local.p12 ]; then
+  openssl rand -hex 30 > keypass
+  keytool -genkeypair -keystore local.p12 -storetype PKCS12 -storepass:file keypass -alias matcha -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=MaTcha Personal Build"
+fi
+python3 pack.py
+bt/zipalign -P 16 -f 4 unsigned.apk aligned.apk
+bt/apksigner sign --ks local.p12 --ks-pass file:keypass --ks-key-alias matcha --v4-signing-enabled false --out MaTcha-48.3.3.apk aligned.apk
+bt/apksigner verify --verbose MaTcha-48.3.3.apk
+bt/zipalign -c -P 16 4 MaTcha-48.3.3.apk
+bt/aapt dump badging MaTcha-48.3.3.apk |grep -E '^package:|^application:|^sdkVersion|^native-code'|cut -c1-170
+unzip -tq MaTcha-48.3.3.apk
+sha256sum MaTcha-48.3.3.apk

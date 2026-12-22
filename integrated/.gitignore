@@ -1,0 +1,16 @@
+*
+!.gitignore
+!*.md
+!src/
+!src/*.kt
+!Merge.java
+!Test.kt
+!verify.py
+!pack.py
+!fast.py
+!hooks.pro
+!compile
+!merge
+!makeapk
+!tools.sha256
+!build.sh

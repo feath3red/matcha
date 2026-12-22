@@ -1,0 +1,4 @@
+set -e
+echo "1440dacb5f574e5fa2a4d0010914e056543e2667395cad8978a662e0db8cf890  input.apk"|sha256sum -c -
+java -jar ecj.jar -proc:none -17 -nowarn -cp "dex.jar:guava.jar:." Merge.java
+java -Xmx2700m -cp '.:dex.jar:guava.jar' Merge
