@@ -198,6 +198,7 @@ fun StreakPage(settings: Settings) {
     val resources = LocalResources.current
     var picking by rememberSaveable { mutableStateOf(false) }
     fun turn(on: Boolean) {
+        if (!on) ReplyStore(context).disable()
         settings[Keys.streakReminder] = on
         StreakReminder.schedule(context, settings)
     }
@@ -232,6 +233,7 @@ fun StreakPage(settings: Settings) {
             }
         }
     }
+    ReplyPanel(settings)
     if (picking) {
         val minute = settings[Keys.streakMinute]
         val state = rememberTimePickerState(minute / 60, minute % 60, is24Hour = true)
@@ -240,6 +242,7 @@ fun StreakPage(settings: Settings) {
             text = { TimeInput(state) },
             confirmButton = {
                 TextButton({
+                    ReplyStore(context).disable()
                     settings[Keys.streakMinute] = state.hour * 60 + state.minute
                     StreakReminder.schedule(context, settings)
                     picking = false
@@ -270,6 +273,7 @@ fun GeneralPage(settings: Settings, onLanguageChanged: () -> Unit) {
         try {
             val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("No stream")
             val language = settings[Keys.language]
+            ReplyStore(context).disable()
             val count = settings.import(stream.bufferedReader().use { it.readText() })
             StreakReminder.schedule(context, settings)
             toast(context, resources.getString(R.string.imported, count))

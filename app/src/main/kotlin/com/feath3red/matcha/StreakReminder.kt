@@ -15,15 +15,25 @@ fun nextReminder(now: ZonedDateTime, minuteOfDay: Int): ZonedDateTime {
     return if (today.isAfter(now)) today else today.plusDays(1)
 }
 
-/** A daily nudge to keep streaks alive. It never sends messages itself. */
+/** A daily alarm. Reply consent is stored independently of imported settings. */
 class StreakReminder : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val settings = Settings.open(context)
-        if (intent.action == ACTION && settings[Keys.streakReminder]) notify(localized(context, settings))
-        schedule(context, settings)
+        try {
+            if (intent.action == ACTION && settings[Keys.streakReminder]) {
+                val sent = runCatching {
+                    val store = ReplyStore(context)
+                    val plan = store.plan()
+                    if (plan.enabled && plan.minute == settings[Keys.streakMinute]) {
+                        store.run(context, plan.minute, StreakReplies.targets())
+                    } else 0
+                }.getOrDefault(0)
+                try { notify(localized(context, settings), sent) } catch (_: SecurityException) {}
+            }
+        } finally { schedule(context, settings) }
     }
 
-    private fun notify(context: Context) {
+    private fun notify(context: Context, sent: Int) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
             NotificationChannel(
@@ -37,7 +47,7 @@ class StreakReminder : BroadcastReceiver() {
             Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.ic_flame)
                 .setContentTitle(context.getString(R.string.streak_notice_title))
-                .setContentText(context.getString(R.string.streak_notice_text))
+                .setContentText(if (sent > 0) context.getString(R.string.reply_count, sent) else context.getString(R.string.streak_notice_text))
                 .setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(context, 0, open, PendingIntent.FLAG_IMMUTABLE))
                 .build(),

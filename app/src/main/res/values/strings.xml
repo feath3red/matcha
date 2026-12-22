@@ -87,8 +87,8 @@
     <string name="hide_profile_views">Hide profile views</string>
     <string name="hide_typing">Hide “typing…”</string>
     <string name="streak_switch">Remind me every day</string>
-    <string name="streak_explain">MaTcha reminds you to keep your streaks. You send the messages yourself.</string>
-    <string name="streak_time">Reminder time</string>
+    <string name="streak_explain">Enable the daily reminder. Automatic replies require separate approval for selected chats.</string>
+    <string name="streak_time">Reminder and reply time</string>
     <string name="streak_inexact">Android may show it a few minutes late.</string>
     <string name="streak_denied">Allow notifications for MaTcha in Android settings</string>
     <string name="streak_notice_title">Keep your streaks going 🔥</string>
@@ -140,4 +140,17 @@
     <string name="feed_status">Filters require a compatible patched build. Fully filtered batches are kept. Caption skipping is unavailable.</string>
     <string name="look_status">The patch supports badges and wave color. Avatars and navigation are previews.</string>
     <string name="player_status">Wave requires a compatible video SeekBar and Material 3. Other playback controls are previews.</string>
+    <string name="reply_title">Streaks · Auto reply</string>
+    <string name="reply_about">Android 9+. Notification access can expose all phone notifications. MaTcha checks only TikTok direct chats with quick reply. Names and selections stay on this device. Incoming texts are never saved. Keep the notification active and refresh the list.</string>
+    <string name="reply_access">Notification access</string>
+    <string name="reply_scan">Refresh chats</string>
+    <string name="reply_empty">No compatible reply notifications.</string>
+    <string name="reply_off">Access disconnected. Refresh after granting access.</string>
+    <string name="reply_message">Reply text</string>
+    <string name="reply_enable">Auto reply at %1$s</string>
+    <string name="reply_stop">Stop automatic replies</string>
+    <string name="reply_allow">Allow sending</string>
+    <string name="reply_confirm">Send “%2$s” daily to selected chats (%1$s) when a recent quick reply is available? MaTcha cannot detect manual streak renewals.</string>
+    <string name="reply_count">Sent to TikTok for processing: %1$d. Check streaks in your chats.</string>
+    <string name="reply_legend">↗ passed to TikTok · × failed · — no new reply action · ? unknown. Delivery and streak renewal are unconfirmed. Editing time, chats or text disables automatic replies.</string>
 </resources>

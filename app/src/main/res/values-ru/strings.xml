@@ -86,8 +86,8 @@
     <string name="hide_profile_views">Скрывать просмотр профиля</string>
     <string name="hide_typing">Скрывать «Печатает…»</string>
     <string name="streak_switch">Напоминать каждый день</string>
-    <string name="streak_explain">MaTcha напомнит об огоньках. Сообщения вы отправляете сами.</string>
-    <string name="streak_time">Время напоминания</string>
+    <string name="streak_explain">Включите ежедневное напоминание. Ниже можно отдельно разрешить автоответ для выбранных чатов.</string>
+    <string name="streak_time">Время напоминания и автоответа</string>
     <string name="streak_inexact">Android может показать его на несколько минут позже.</string>
     <string name="streak_denied">Разрешите уведомления для MaTcha в настройках Android</string>
     <string name="streak_notice_title">Не потеряйте огоньки 🔥</string>
@@ -139,4 +139,17 @@
     <string name="feed_status">Фильтры работают в совместимых версиях с патчем. Если скрыта вся подборка, она останется на экране. Пропуск интеграций пока недоступен.</string>
     <string name="look_status">В патче работают значки и цвет волны. Аватары и нижняя панель пока доступны для просмотра только здесь.</string>
     <string name="player_status">Волна работает на стандартной шкале видео с включённым стилем Material 3. Остальные параметры плеера пока только сохраняются.</string>
+    <string name="reply_title">Огоньки · Автоответ</string>
+    <string name="reply_about">Android 9+. Доступ к уведомлениям позволяет видеть все уведомления телефона. MaTcha ищет только личные чаты TikTok с быстрым ответом. Имена и выбор сохраняются на устройстве. Входящие тексты не сохраняются. Оставьте уведомление в шторке и обновите список.</string>
+    <string name="reply_access">Настроить доступ к уведомлениям</string>
+    <string name="reply_scan">Обновить список чатов</string>
+    <string name="reply_empty">Нет подходящих уведомлений с ответом.</string>
+    <string name="reply_off">Доступ не подключён. После разрешения обновите список.</string>
+    <string name="reply_message">Текст автоответа</string>
+    <string name="reply_enable">Автоответ в %1$s</string>
+    <string name="reply_stop">Отключить автоответ</string>
+    <string name="reply_allow">Разрешить отправку</string>
+    <string name="reply_confirm">Ежедневно отправлять в выбранные чаты (%1$s) сообщение «%2$s», если есть свежее уведомление с ответом? MaTcha не знает, продлена ли серия вручную.</string>
+    <string name="reply_count">Передано в TikTok: %1$d. Проверьте огоньки в чатах.</string>
+    <string name="reply_legend">↗ передано TikTok · × ошибка · — нет нового ответа · ? результат неизвестен. Доставка и продление не подтверждаются. Изменение времени, чатов или текста отключает автоответ.</string>
 </resources>
