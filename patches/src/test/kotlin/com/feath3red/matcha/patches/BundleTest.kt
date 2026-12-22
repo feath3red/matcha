@@ -70,6 +70,7 @@ class BundleTest {
         assertTrue("${hooksPackage}Matcha;->start" in app.first { it.type.endsWith("/BaseApp;") }.calls())
         assertTrue("${hooksPackage}Feed;->filter" in app.first { it.type.endsWith("/FeedItemList;") }.calls())
         assertTrue("${hooksPackage}Badges;->bind" in app.first { it.type.endsWith("/FixtureActivity;") }.calls())
+        assertTrue("${hooksPackage}ReleaseBanner;->install" in app.first { it.type.endsWith("/BaseApp;") }.calls())
         val request = app.first { it.type == "Lokhttp3/Request\$Builder;" }.calls()
         assertEquals(1, request.count { it == "${hooksPackage}RegionHooks;->url" })
         assertEquals(2, request.count { it == "${hooksPackage}RegionHooks;->header" })

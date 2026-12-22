@@ -60,6 +60,11 @@ fun clock(minuteOfDay: Int) = "%02d:%02d".format(minuteOfDay / 60, minuteOfDay %
 fun MatchaApp(settings: Settings, onLanguageChanged: () -> Unit) {
     var screen by rememberSaveable { mutableStateOf(Screen.Home) }
     val homeScroll = rememberScrollState()
+    var dismissed by rememberSaveable { mutableStateOf(false) }
+    var update by remember { mutableStateOf<Release?>(null) }
+    LaunchedEffect(Unit) {
+        if (!dismissed) update = withContext(Dispatchers.IO) { LaunchUpdates.check() }
+    }
     BackHandler(screen != Screen.Home) { screen = Screen.Home }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         AnimatedContent(
@@ -68,7 +73,7 @@ fun MatchaApp(settings: Settings, onLanguageChanged: () -> Unit) {
             label = "screen",
         ) { shown ->
             if (shown == Screen.Home) {
-                HomePage(settings, homeScroll) { screen = it }
+                HomePage(settings, homeScroll, update, { dismissed = true; update = null }) { screen = it }
             } else {
                 Page(shown.title, onBack = { screen = Screen.Home }) {
                     when (shown) {
@@ -114,12 +119,15 @@ private fun Page(@StringRes title: Int, onBack: () -> Unit, content: @Composable
 
 /** A flat matcha header with the settings on a rounded sheet below it. */
 @Composable
-private fun HomePage(settings: Settings, scroll: ScrollState, open: (Screen) -> Unit) {
+private fun HomePage(settings: Settings, scroll: ScrollState, update: Release?, dismiss: () -> Unit, open: (Screen) -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         Column(Modifier.background(colors.primaryContainer)) {
             Hero()
+            update?.let { release ->
+                UpdateBanner(release, dismiss) { openLink(context, release.url) }
+            }
             // The rounded top edge of the sheet
             Box(
                 Modifier.fillMaxWidth().height(28.dp)
@@ -253,5 +261,22 @@ private fun Hero() {
             },
             dismissButton = { TextButton({ found = null }) { Text(stringResource(R.string.close)) } },
         )
+    }
+}
+
+@Composable
+internal fun UpdateBanner(release: Release, dismiss: () -> Unit, open: () -> Unit) {
+    ElevatedCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.update_found, release.version), style = MaterialTheme.typography.titleMedium)
+            if (release.notes.isNotBlank()) {
+                Text(release.notes, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodyMedium)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = open) { Text(stringResource(R.string.open_release)) }
+                TextButton(onClick = dismiss) { Text(stringResource(R.string.close)) }
+            }
+        }
     }
 }

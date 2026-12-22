@@ -10,3 +10,5 @@ val TIKTOK_PACKAGES = listOf("com.zhiliaoapp.musically", "com.ss.android.ugc.tri
 fun badgeOrigin(raw: String): String? = raw.trim().trimEnd('/').lowercase().takeIf {
     Regex("https://[a-z0-9-]{1,63}[.][a-z0-9-]{1,63}[.]workers[.]dev").matches(it)
 }
+
+const val UPDATE_METHOD = "matcha_release"

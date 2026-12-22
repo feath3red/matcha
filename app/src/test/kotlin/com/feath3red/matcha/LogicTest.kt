@@ -87,9 +87,22 @@ class LogicTest {
         assertTrue(isNewer("v0.10.0", "0.9.9"))
         assertFalse(isNewer("0.1.0", "0.1.0"))
         assertNull(parseRelease("[]"))
-        assertThrows(IllegalArgumentException::class.java) {
-            parseRelease("""[{"tag_name":"v9","html_url":"https://example.com/x"}]""")
-        }
+        assertTrue(isNewer("v0.2.0", "0.2.0-dev"))
+        assertFalse(isNewer("v0.1.1", "0.2.0-dev"))
+        assertFalse(isNewer("v48.3.3-nightly", "0.2.0-dev"))
+    }
+
+    @Test fun publishedMatchaTagsOnly() {
+        fun row(tag: String) = org.json.JSONObject().put("tag_name", tag)
+            .put("published_at", "2026-12-22T00:00:00Z").put("html_url", "$REPO_URL/releases/tag/$tag")
+        val rows = org.json.JSONArray()
+            .put(row("v99.0").put("draft", true))
+            .put(row("v90.0").put("published_at", org.json.JSONObject.NULL))
+            .put(row("v80.0").put("html_url", "https://example.com/x"))
+            .put(row("nightly"))
+        assertNull(parseRelease(rows.toString()))
+        rows.put(row("v0.1.1")).put(row("v0.10.0").put("prerelease", true)).put(row("v0.9.0"))
+        assertEquals("0.10.0", parseRelease(rows.toString())?.version)
     }
 
     @Test fun `reminder moves to tomorrow once the time has passed`() {

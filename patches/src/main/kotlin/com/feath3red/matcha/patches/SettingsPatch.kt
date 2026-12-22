@@ -42,7 +42,10 @@ internal val settingsPatch = bytecodePatch {
             ?: throw PatchException("$applicationClass has no attachBaseContext")
         classDefs.getOrReplaceMutable(owner).methods.first { it.name == "attachBaseContext" }.addInstructions(
             0,
-            "invoke-static/range { p1 .. p1 }, ${HOOKS}Matcha;->start(Landroid/content/Context;)V",
+            """
+                invoke-static/range { p1 .. p1 }, ${HOOKS}Matcha;->start(Landroid/content/Context;)V
+                invoke-static/range { p0 .. p0 }, ${HOOKS}ReleaseBanner;->install(Landroid/app/Application;)V
+            """,
         )
     }
 }

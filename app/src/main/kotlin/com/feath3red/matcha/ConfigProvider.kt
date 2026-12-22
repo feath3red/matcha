@@ -24,6 +24,18 @@ class ConfigProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         // Android checks that this package really belongs to the caller.
         if (callingPackage !in TIKTOK_PACKAGES) throw SecurityException("Only TikTok can read MaTcha settings")
+        if (method == UPDATE_METHOD) {
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return null
+            val release = LaunchUpdates.check() ?: return null
+            val app = requireNotNull(context)
+            val strings = localized(app, Settings.open(app))
+            return Bundle().apply {
+                putString("title", strings.getString(R.string.update_found, release.version))
+                putString("close", strings.getString(R.string.close))
+                putString("link", strings.getString(R.string.open_release))
+                putString("url", release.url)
+            }
+        }
         return if (method == CONFIG_METHOD) Settings.open(requireNotNull(context)).toBundle() else null
     }
 
