@@ -25,6 +25,7 @@ class Daily : BroadcastReceiver() {
     }
     companion object {
         const val ACTION = "com.feath3red.matcha.DAILY"
+        fun precise(ctx:Context)=android.os.Build.VERSION.SDK_INT<31||ctx.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms()==true
         fun ensure(ctx: Context) {
             try {
                 if (PendingIntent.getBroadcast(ctx,203,Intent(ctx,Daily::class.java).setAction(ACTION),
@@ -41,7 +42,12 @@ class Daily : BroadcastReceiver() {
                 val now=ZonedDateTime.now()
                 val at=now.withHour(min/60).withMinute(min%60).withSecond(0).withNano(0)
                 val next=if(at>now) at else at.plusDays(1)
-                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,next.toInstant().toEpochMilli(),pending)
+                val whenMs=next.toInstant().toEpochMilli()
+                if(precise(ctx)){
+                    try{alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,whenMs,pending);return}
+                    catch(_:SecurityException){}
+                }
+                alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,whenMs,pending)
             } catch (_:Exception) {}
         }
     }

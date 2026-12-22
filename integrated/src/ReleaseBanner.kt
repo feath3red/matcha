@@ -35,9 +35,10 @@ class ReleaseBanner private constructor() : Application.ActivityLifecycleCallbac
     private var pending: Bundle? = null
 
     override fun onActivityResumed(activity: Activity) {
+        if(activity is ModScreen)return
         current = WeakReference(activity)
         if (activity.javaClass.name=="com.ss.android.ugc.aweme.main.MainActivity") {
-            activity.window.decorView.post { try { Panel.mount(activity) } catch (_: Exception) {} }
+            activity.window.decorView.post { try { Host.splash(activity); Film.refresh(); Host.adapt(activity) } catch (_: Exception) {} }
         }
         breaks.resume(activity)
         appearance?.stop()
@@ -107,6 +108,7 @@ class ReleaseBanner private constructor() : Application.ActivityLifecycleCallbac
                     catch (_: Exception) {}
                 }
                 card.addView(actions)
+                card.arrive()
                 root.addView(card, FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP,
                 ).apply { setMargins(dp(14), dp(48), dp(14), 0) })

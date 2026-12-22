@@ -37,6 +37,11 @@ assert not c & allclasses,c & allclasses
 assert calls<=refs,calls-refs
 assert all(x.startswith(b'Lcom/feath3red/matcha/hooks/') for x in c),list(x for x in c if not x.startswith(b'Lcom/feath3red/matcha/hooks/'))[:10]
 assert b'Lcom/feath3red/matcha/hooks/Daily;' in c
+assert b'Lcom/feath3red/matcha/hooks/ModScreen;' in c
+assert new.read('assets/matcha/mark.png')==Path('assets/mark.png').read_bytes()
+assert set('advance first resume clock complete stop hold filter boot'.split())<={r[1].decode() for r in calls}
+for marker in ['android.permission.SCHEDULE_EXACT_ALARM','android.permission.RECEIVE_BOOT_COMPLETED','com.feath3red.matcha.hooks.ModScreen']:
+ assert marker.encode('utf-16le') in new.read('AndroidManifest.xml')
 assert new.read('res/ar/a.png')==Path('logo.png').read_bytes()
 print('Host classes:',count,'new classes:',len(c),'link targets:',len(calls))
 print('Matched calls:',[r[1].decode() for r in calls])

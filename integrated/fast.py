@@ -13,3 +13,15 @@ class Deflate:
   return out.raw[:n]
 original=zipfile._get_compressor
 zipfile._get_compressor=lambda kind,level=None: Deflate() if kind==8 else original(kind,level)
+# Optional local compression cache. Validate the exact input before reusing any block.
+from pathlib import Path
+import zlib
+default_flush=Deflate.flush
+def reuse(self):
+ if len(self.data)>=50000:
+  p=Path('zipcache',str(zlib.crc32(self.data)))
+  if p.exists():
+   raw=p.read_bytes()
+   if zlib.decompress(raw,-15)==self.data:return raw
+ return default_flush(self)
+Deflate.flush=reuse

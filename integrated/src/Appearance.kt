@@ -79,6 +79,7 @@ private class Spin(private val rpm: Int) : View.OnAttachStateChangeListener {
 /** Inspect each attached widget once. Do not infer roles from user-generated text. */
 internal class Appearance(private val activity: Activity) : ViewTreeObserver.OnGlobalLayoutListener {
     private val root = activity.window.decorView
+    private val skin=HostSkin(activity)
     private val seen = WeakHashMap<View, Boolean>()
     private var scheduled = false
     private val bars = WeakHashMap<ProgressBar, Boolean>()
@@ -98,9 +99,12 @@ internal class Appearance(private val activity: Activity) : ViewTreeObserver.OnG
         if (!root.isAttachedToWindow) return@Runnable
         val queue = java.util.ArrayDeque<View>()
         queue.add(root)
+        runCatching{skin.begin()}
         var budget = 1800
         while (queue.isNotEmpty() && budget-- > 0) {
             val view = queue.removeFirst()
+            if(view.tag==Host.DOCK||view.tag==Host.INTRO)continue
+            runCatching{skin.inspect(view)}
             if (seen.put(view, true) == null) {
                 try { style(view, view.matchaName(), Matcha.config) } catch (_: Exception) {}
             }
@@ -108,9 +112,10 @@ internal class Appearance(private val activity: Activity) : ViewTreeObserver.OnG
                 for (i in 0 until min(view.childCount, budget)) view.getChildAt(i)?.let { queue.add(it) }
             }
         }
+        runCatching{skin.finish()}
     }
     override fun onGlobalLayout() {
-        if (!scheduled) scheduled = root.postDelayed(scan, 250)
+        if (!scheduled) scheduled = root.postDelayed(scan, 100)
     }
     fun start() {
         root.viewTreeObserver.addOnGlobalLayoutListener(this)
@@ -125,7 +130,7 @@ internal class Appearance(private val activity: Activity) : ViewTreeObserver.OnG
 
     internal fun style(view: View, name: String, cfg: Config) {
         val id = name.substringBeforeLast('_')
-        if (view is ProgressBar && (id in setOf("video_seek_bar","video_progress_bar","video_player_progress","video_anim_seek_bar") ||
+        if (view is ProgressBar && (view.id==0x7f0a9c7b || id in setOf("video_seek_bar","video_progress_bar","video_player_progress","video_anim_seek_bar") ||
             (view is SeekBar && generateSequence(view.parent) { it.parent }.filterIsInstance<View>().any {
                 it.javaClass.simpleName == "VerticalViewPager" }))) {
             if (bars.isEmpty()) root.postDelayed(tick, 200)

@@ -14,3 +14,8 @@
 !makeapk
 !tools.sha256
 !build.sh
+!assets/
+!assets/launcher.webp
+!assets/mark.png
+!testrig/
+!testrig/Trial.java

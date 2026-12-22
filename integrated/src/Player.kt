@@ -26,6 +26,7 @@ object Player {
     fun observe(bar: ProgressBar) {
         if (bar.isIndeterminate) return
         try { Playback.tick(bar) } catch (_: Exception) {}
+        if(Film.attached || bar.id==0x7f0a9c7b)return
         val cfg = Matcha.config
         if (bar.progressDrawable is Wave) {
             if (!cfg[Keys.materialTikTok] || !cfg[Keys.wavyBar]) {

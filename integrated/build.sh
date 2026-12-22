@@ -3,7 +3,7 @@ set -eu
 umask 077
 test -f input.apk
 echo "1440dacb5f574e5fa2a4d0010914e056543e2667395cad8978a662e0db8cf890  input.apk" | sha256sum -c -
-cp ../art/icon.png logo.png
+convert assets/launcher.webp logo.png
 mkdir -p kc
 get(){
  curl -fsSL --retry 2 --max-time 220 -o "$1" "$2" && echo "$1 $(stat -c%s "$1")" || echo "FAILED $1"

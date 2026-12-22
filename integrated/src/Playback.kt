@@ -29,7 +29,7 @@ internal object Playback {
         if (ratio in 0.1f..0.75f) state.advanced = false
         val advance = !state.advanced && completed(state.last, ratio)
         state.last = ratio
-        if (!advance || !Matcha.config[Keys.autoScroll]) return
+        if (Film.attached || !advance || !Matcha.config[Keys.autoScroll]) return
         var parent = bar.parent as? View
         while (parent != null) {
             val pager = parent

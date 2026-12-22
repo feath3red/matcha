@@ -86,7 +86,7 @@ object Keys {
     ).add()
 
     // Appearance
-    val theme = Choice("theme", listOf("system", "light", "dark")).add()
+    val theme = Choice("theme", listOf("system", "light", "dark"),"dark").add()
     val dynamicColor = Flag("dynamic_color").add()
     val accent = Hex("accent", "#88B06A").add()
     val likeColor = Hex("like_color", "#A3C985").add()

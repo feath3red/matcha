@@ -68,7 +68,7 @@ internal object LaunchUpdates {
         if (lastAttempt >= 0 && now - lastAttempt < 120_000) return result
         lastAttempt = now
         result = try {
-            fetchLatestRelease()?.takeIf { isNewer(it.version, "0.2.0") }
+            fetchLatestRelease()?.takeIf { isNewer(it.version, "0.3.0") }
         } catch (_: Exception) { null }
         return result
     }

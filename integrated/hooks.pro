@@ -10,3 +10,5 @@
 -keep class com.feath3red.matcha.hooks.Hold { public static *** *(...); }
 -keep class com.feath3red.matcha.hooks.Privacy { public static *** *(...); }
 -keep class com.feath3red.matcha.hooks.Daily { public <init>(); public void onReceive(...); }
+-keep class com.feath3red.matcha.hooks.Film { public static *** *(...); }
+-keep class com.feath3red.matcha.hooks.ModScreen { public <init>(); }

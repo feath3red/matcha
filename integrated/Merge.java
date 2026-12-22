@@ -47,7 +47,7 @@ public class Merge {
  MethodImplementation orig=m.getImplementation();if(orig==null)return m;
  String owner=m.getDefiningClass();
  boolean boot=owner.endsWith("/aweme/app/host/AwemeHostApplication;")&&m.getName().equals("attachBaseContext");
- boolean feed=owner.endsWith("/aweme/feed/model/FeedItemList;")&&m.getName().equals("getItems")&&m.getReturnType().equals(list);
+ boolean feed=owner.endsWith("/aweme/feed/model/FeedItemList;")&&Set.of("getItems","getAwemeList").contains(m.getName())&&m.getReturnType().equals(list);
  MutableMethodImplementation code=null;
  int idx=0;
  List<Integer> returns=new ArrayList<>();
@@ -61,6 +61,30 @@ public class Merge {
  }
  if(feed&&i.getOpcode()==Opcode.RETURN_OBJECT)returns.add(idx);
  idx++;
+ }
+ boolean cell=owner.endsWith("/aweme/feed/adapter/VideoViewCell;");
+ boolean controller=owner.endsWith("/aweme/feed/controller/PlayerController;");
+ if(cell||controller){
+ String sig=m.getName()+m.getParameterTypes().toString();
+ MethodReference hook=null;int args=0;
+ if(sig.equals("onPlayProgressChange[Ljava/lang/String;, J, J]")){
+   hook=call("Film",cell?"advance":"clock","V","Ljava/lang/Object;",text,"J","J");args=6;
+ }else if(cell&&m.getName().equals("onRenderFirstFrame")){hook=call("Film","first","V","Ljava/lang/Object;");args=1;}
+ else if(cell&&sig.equals("onResumePlay[Ljava/lang/String;]")){hook=call("Film","resume","V","Ljava/lang/Object;",text);args=2;}
+ else if(cell&&sig.equals("onPlayCompletedFirstTime[Ljava/lang/String;]")){hook=call("Film","complete","V","Ljava/lang/Object;",text);args=2;}
+ else if(cell&&sig.equals("onPlayStop[Ljava/lang/String;]")){hook=call("Film","stop","V","Ljava/lang/Object;",text);args=2;}
+ if(hook!=null){
+ if(code==null)code=new MutableMethodImplementation(orig);
+ int first=orig.getRegisterCount()-1;
+ for(CharSequence p:m.getParameterTypes())first-=Set.of("D","J").contains(p.toString())?2:1;
+ code.addInstruction(0,new BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE,first,args,hook));
+ hit(hook.getName());}
+ }
+ if(owner.endsWith("/aweme/feed/longvideo/edgespeedup/EdgeSpeedupAssem;")&&m.getName().equals("zu")&&m.getParameterTypes().equals(List.of("F"))){
+ if(code==null)code=new MutableMethodImplementation(orig);
+ int r=orig.getRegisterCount()-1;
+ code.addInstruction(0,new BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE,r,1,call("Film","hold","F","F")));
+ code.addInstruction(1,new BuilderInstruction11x(Opcode.MOVE_RESULT,r));hit("hold");
  }
  if(boot){
  if(code==null)code=new MutableMethodImplementation(orig);

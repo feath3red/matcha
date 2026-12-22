@@ -25,6 +25,8 @@ def tag(name,attrs,inner=b''):
  return s.pack('<IIIIIIHHHHHH',0x100102,36+20*len(attrs),1,null,null,key(name),20,20,len(attrs),0,0,0)+b''.join(attrs)+inner+s.pack('<IIIIII',0x100103,24,1,null,null,key(name))
 actions=b''.join(tag('action',[attr('name','android.intent.action.'+a)]) for a in ['MY_PACKAGE_REPLACED','TIME_SET','TIMEZONE_CHANGED','BOOT_COMPLETED'])
 receiver=tag('receiver',[attr('name','com.feath3red.matcha.hooks.Daily'),attr('exported',False)],tag('intent-filter',[],actions))
+screen=tag('activity',[attr('name','com.feath3red.matcha.hooks.ModScreen'),attr('exported',False)])
+permissions=b''.join(tag('uses-permission',[attr('name','android.permission.'+x)]) for x in ('RECEIVE_BOOT_COMPLETED','SCHEDULE_EXACT_ALARM'))
 payload=bytearray()
 i=end
 while i<len(b):
@@ -32,12 +34,13 @@ while i<len(b):
  part=bytearray(b[i:i+size])
  if k==0x100102:
   nm=strings[I(i+20)]
+  if nm=='application':payload+=permissions
   for j in range(36,size,20):
    a=strings[I(i+j+4)]
    if a=='label' and nm=='application':
     part[j:j+20]=attr('label','MaTcha')
    if a=='minSdkVersion' and nm=='uses-sdk':s.pack_into('<I',part,j+16,26)
- if k==0x100103 and strings[I(i+20)]=='application':payload+=receiver
+ if k==0x100103 and strings[I(i+20)]=='application':payload+=receiver+screen
  payload+=part;i+=size
 assert i==len(b)
 raw+=bytes(-len(raw)%4)
@@ -57,5 +60,6 @@ with zipfile.ZipFile('unsigned.apk','w',compression=zipfile.ZIP_DEFLATED,compres
   elif re.fullmatch(r'classes\d*.dex',f) and Path('out',f).is_file():data=Path('out',f).read_bytes()
   else:data=z.read(x)
   out.writestr(f,data,compress_type=x.compress_type)
+ out.write('assets/mark.png','assets/matcha/mark.png')
  out.write('dexout/classes.dex','classes58.dex')
 print('assembled',os.path.getsize('unsigned.apk'))

@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.service.notification.NotificationListenerService
+import android.net.Uri
 import android.service.notification.StatusBarNotification
 import android.util.AtomicFile
 import org.json.JSONObject
@@ -42,10 +42,19 @@ internal object StreakReplies {
             } ?: return null
             val input = action.remoteInputs.orEmpty().singleOrNull { it.allowFreeFormInput } ?: return null
             val id = org.json.JSONArray(listOf(item.packageName, shortcut, sender.key ?: name)).toString()
-            return ReplyTarget(id, name, incoming.timestamp) { context, message ->
+            val media = (action.remoteInputs.orEmpty().toList()+action.dataOnlyRemoteInputs.orEmpty().toList())
+                .filter { it.allowedDataTypes.isNotEmpty() }
+            return ReplyTarget(id, name, incoming.timestamp,media.flatMap{it.allowedDataTypes}.toSet()) { context, plan ->
                 val intent = Intent()
-                RemoteInput.addResultsToIntent(arrayOf(input), intent, Bundle().apply {
-                    putCharSequence(input.resultKey, message)
+                if(plan.sticker.isNotBlank()){
+                    val selected=media.firstOrNull{plan.mime in it.allowedDataTypes||"image/*" in it.allowedDataTypes||"*/*" in it.allowedDataTypes}
+                        ?:error("Unsupported reply type")
+                    val uri=Uri.parse(plan.sticker)
+                    require(uri.scheme=="content"&&context.contentResolver.getType(uri)==plan.mime)
+                    context.contentResolver.openFileDescriptor(uri,"r")?.use{require(it.statSize in 1L..8_388_608L)}?:error("No file")
+                    RemoteInput.addDataResultToIntent(selected,intent,mapOf(plan.mime to uri))
+                }else RemoteInput.addResultsToIntent(arrayOf(input),intent,Bundle().apply{
+                    putCharSequence(input.resultKey,plan.message)
                 })
                 action.actionIntent.send(context, 0, intent)
             }
@@ -53,14 +62,17 @@ internal object StreakReplies {
 }
 
 internal data class ReplyTarget(
-    val id: String, val name: String, val timestamp: Long, val send: (Context, String) -> Unit,
-)
+    val id: String, val name: String, val timestamp: Long, val types:Set<String>, val send: (Context, ReplyPlan) -> Unit,
+){
+    fun accepts(mime:String) = mime.startsWith("image/") && (mime in types||"image/*" in types||"*/*" in types)
+}
 
 internal data class ReplyPlan(
     val selected: Map<String, String> = emptyMap(),
     val message: String = "🔥",
     val enabled: Boolean = false,
     val minute: Int = -1,
+    val sticker:String="",val mime:String="",
 )
 
 /** Kept out of backups, exports, and the configuration provider. */
@@ -81,13 +93,13 @@ internal class ReplyStore(context: Context) {
         val data = load()
         val chats = data.optJSONObject("chats") ?: JSONObject()
         return ReplyPlan(chats.keys().asSequence().associateWith { chats.getString(it) },
-            data.optString("message", "🔥"), data.optBoolean("enabled"), data.optInt("minute", -1))
+            data.optString("message", "🔥"), data.optBoolean("enabled"), data.optInt("minute", -1), data.optString("sticker",""),data.optString("mime",""))
     }
     fun configure(plan: ReplyPlan) {
         require(!plan.enabled || (plan.selected.isNotEmpty() && plan.message.isNotBlank() &&
             plan.message.length <= 100 && plan.minute in 0..1439))
         save(load().put("chats", JSONObject(plan.selected)).put("message", plan.message)
-            .put("enabled", plan.enabled).put("minute", plan.minute))
+            .put("sticker",plan.sticker).put("mime",plan.mime).put("enabled", plan.enabled).put("minute", plan.minute))
     }
     fun disable() {
         val value = plan()
@@ -110,7 +122,7 @@ internal class ReplyStore(context: Context) {
         for ((id, name) in plan.selected) {
             if (days.optString(id) == date) continue
             val candidate = targets.singleOrNull { it.id == id && it.name == name }
-            if (candidate == null || now - candidate.timestamp !in 0L until 86_400_000L ||
+            if (candidate == null || (plan.sticker.isNotEmpty()&&!candidate.accepts(plan.mime)) || now - candidate.timestamp !in 0L until 86_400_000L ||
                 candidate.timestamp <= seen.optLong(id, 0L)) {
                 log.put(id, "$date · —")
                 continue
@@ -120,7 +132,7 @@ internal class ReplyStore(context: Context) {
             log.put(id, "$date · ?")
             save(data)
             try {
-                candidate.send(context, plan.message)
+                candidate.send(context, plan)
                 log.put(id, "$date · ↗")
                 sent++
             } catch (_: Exception) { log.put(id, "$date · ×") }

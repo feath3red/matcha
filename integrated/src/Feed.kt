@@ -4,6 +4,8 @@ import com.feath3red.matcha.*
 
 /** Only for the recommendation model. Unknown fields are never interpreted as zero engagement. */
 object Feed {
+    val batches=java.util.concurrent.atomic.AtomicInteger()
+    val removed=java.util.concurrent.atomic.AtomicInteger()
     private fun Any.read(name: String): Any? = try {
         javaClass.getMethod(name).invoke(this)
     } catch (_: Exception) { null }
@@ -26,9 +28,9 @@ object Feed {
             seconds = duration?.let { (it / 1000).toInt() } ?: config[Keys.minSeconds],
             description = if (config[Keys.stopWords].isBlank()) "" else post.read("getDesc") as? String ?: "",
             isAd = post.read("isAd") == true,
-            isLive = post.read("isLive") == true || post.number("getAwemeType") == 101L,
-            isPhoto = post.read("isImage") == true || post.number("getAwemeType") == 150L,
-            isStory = post.read("isStory") == true,
+            isLive = post.read("getRoomFeedCellStruct") != null || post.number("getAwemeType") == 101L,
+            isPhoto = post.read("getPhotoModeImageInfo") != null || post.number("getAwemeType") == 150L,
+            isStory = post.read("getIsTikTokStory") == true,
         )
         return config.hides(clip)
     }
@@ -38,7 +40,9 @@ object Feed {
         val config = Matcha.config
         val now = System.currentTimeMillis() / 1000
         return try {
+            batches.incrementAndGet()
             val kept = items.filterNot { it != null && hidden(it, config, now) }
+            if(kept.isNotEmpty())removed.addAndGet(items.size-kept.size)
             if (kept.isEmpty() || kept.size == items.size) items else kept
         } catch (_: Exception) { items }
     }
