@@ -1,47 +1,60 @@
 <p align="center"><img src="art/icon.png" width="128" alt="MaTcha logo"></p>
 <h1 align="center">MaTcha</h1>
-<p align="center">Настройки для будущего мода TikTok · Settings for an upcoming TikTok mod</p>
+<p align="center">Патчи для TikTok и настройки Material 3 · Android</p>
 <p align="center">
   <img src="art/home.png" width="30%" alt="Home screen in Russian">
   <img src="art/player.png" width="30%" alt="Player settings in Russian">
   <img src="art/appearance.png" width="30%" alt="Appearance settings in English">
 </p>
 
-> **Ранняя версия.** К TikTok подключён только регион, и только через патч ReVanced. Патч проверен на тестовом приложении, но ещё не на самом TikTok. Фильтры, режим призрака, плеер и внешний вид пока просто сохраняются.
->
-> **Early preview.** Only the region is connected to TikTok, and only through a ReVanced patch. The patch has been tested on a stand-in app, not on TikTok itself. The feed filters, ghost mode, player and appearance options are only saved for now.
+> **Предварительная версия 0.2.0.** Нужны оба артефакта одной сборки — APK настроек MaTcha и пакет ReVanced из matcha-patches. Установка одного APK не меняет TikTok. Проверка на fixture не подтверждает совместимость с конкретным TikTok.
 
-## Русский
+## Совместимость и обновления
 
-**Что работает сейчас**
-- Выбор страны, оператора и языка для TikTok с патчем MaTcha
-- Настройки ленты, плеера, внешнего вида и режима призрака с сохранением на телефоне
-- Чистый Material 3: светлая и тёмная темы, свой цвет, Material You
-- Пример нижней панели TikTok в стиле Fluent
-- Ежедневное напоминание об огоньках (сообщения вы отправляете сами)
-- Экспорт и импорт настроек
-- Проверка обновлений через GitHub
-- Русский и английский языки
+Целевая версия TikTok для проверки — **48.3.3**. Проверка на устройстве пока не выполнена. Жёсткой привязки к этому номеру нет. Обычная установка нового APK TikTok может заменить пропатченную копию. В этом случае патч нужно применить к новому APK повторно. Настройки хранятся отдельно в MaTcha.
 
-**Что дальше:** патчи для остальных настроек. Вы применяете их к своей копии TikTok. Готовый изменённый APK TikTok мы не публикуем.
+При запуске MaTcha и первом открытии пропатченного TikTok в новом процессе проверяется GitHub Releases проекта feath3red/matcha. Проверка выполняется в фоне. Учитываются опубликованные числовые теги, включая предварительные релизы формата v0.1.1. Для 0.2.0-dev выпуск v0.2.0 считается обновлением. Ответ повторно используется до двух минут в процессе MaTcha. GitHub видит IP при проверке. Сведения об аккаунте и версии TikTok не передаются.
 
-**Установка:** скачайте APK со страницы [Releases](https://github.com/feath3red/matcha/releases). Нужен Android 8.0 или новее.
+Плашку можно закрыть до следующего запуска. Нет принудительной установки или блокировки запуска. Сетевые ошибки при автоматической проверке не показываются. Кнопка ручной проверки остаётся доступной.
+
+## Как проверить
+
+1. Скачайте APK и RVP из [Releases](https://github.com/feath3red/matcha/releases). Установите приложение настроек. Подпись отладочной сборки может отличаться от релизной. Сохраните экспорт настроек перед переустановкой.
+2. Примените пакет к своей копии TikTok (см. ниже). Запустите его и вернитесь в MaTcha. Карточка показывает последний ответ патча и наличие метода ленты. Один ответ не подтверждает работу всех функций. Не удаляйте приложение с локальными черновиками без резервной копии.
+3. В разделе «Регион» выберите страну и перезапустите TikTok. Для отмены выберите «Как в телефоне». Подмена ответов Android о SIM и сети действует только в пропатченном приложении. IP, физическая SIM и регион аккаунта не меняются.
+4. В разделе «Лента» задайте предельный возраст ролика в днях. Ноль отключает ограничение. Фильтр работает с доступными рекомендациями. Он не может запросить отсутствующие на сервере видео. Если отфильтрована вся порция, сохраняется исходная подборка, чтобы не сломать прокрутку.
+5. В разделе «Внешний вид» укажите адрес Worker только из доверенного источника. Пустое поле отключает значки после перезапуска. Нажмите «Управление значками» для входа. [Настройка сервера](server/README.md).
+
+## Что подключено
+
+| Функция | Условие |
+| --- | --- |
+| Регион | Android TelephonyManager, SubscriptionInfo, Locale и распознанные вызовы OkHttp |
+| Лента | FeedItemList.getItems() и доступные методы модели. Возраст, лайки, просмотры, длительность, стоп-слова, реклама, эфиры, истории и фото |
+| Значки | Стандартный вызов TextView.setText с отдельным @ником. Для кастомных компонентов и отображаемых имён без @ значка не будет |
+| Волнистая шкала | Стандартный SeekBar.setProgress(int) с распознаваемым именем видеоэлемента, включённые Material 3 и волна |
+| Напоминания, темы, экспорт и проверка обновлений | В приложении настроек |
+| Оформление | По распознанным именам элементов. Форма и вращение аватаров, цвет выбранного лайка, фон нижней панели, скрытие вкладок и баннеров. На Android до 13 вместо сложной формы используется скругление |
+| Плеер | Переход по завершении через распознанный вертикальный пейджер. Замена 2× в обработчиках долгого нажатия с PlaybackParams. Таймер работает при открытом TikTok |
+| Субтитры | Для распознанных видимых титров и шкалы в миллисекундах пропуск на 4 секунды по слову. Границы полной интеграции не определяются |
+| Приватность | Пять экспериментальных фильтров конкретных исходящих методов. Переключатель доступен только при совпадении имени и сигнатуры. Другие пути передачи сигналов остаются. Не полагайтесь на этот режим для анонимности |
+| Огоньки | Локальное расписание, выбранные чаты и быстрый ответ Android при выполнении условий ниже |
+
+### Автоответ для огоньков
+
+1. Включите ежедневное напоминание, задайте время. Android может отложить сигнал.
+2. Если согласны предоставить приложению системный доступ ко всем уведомлениям, откройте «Огоньки → Настроить доступ к уведомлениям». Доступ можно отозвать там же. Код выбирает только уведомления TikTok текущего профиля Android. Входящие тексты не записываются.
+3. Оставьте в шторке новое личное сообщение и нажмите «Обновить список чатов». Для обнаружения нужны Android 9+, MessagingStyle, идентификатор разговора, отправитель и системная команда быстрого ответа. Групповые чаты, сводки и действия с требованием разблокировки на Android 12+ исключены. Если TikTok не предоставляет эти данные, автоответ недоступен.
+4. Выберите нужных собеседников, проверьте текст и подтвердите ежедневную отправку. Не включайте отправку, если не уверены, какой это чат. В момент срабатывания уведомление должно оставаться доступным и быть младше суток. Один ответ в день на чат, одно уведомление не используется дважды. Без подходящего уведомления остаётся напоминание.
+5. Журнал показывает последнюю попытку. Передача ответа в TikTok не гарантирует доставку и продление серии. Приложение не видит фактические огоньки и не знает, ответили ли вы вручную. Используется текст или эмодзи. Стикеры и отправка в неактивные чаты не поддерживаются.
+
+Текст исходящего ответа, имена выбранных собеседников и результат последней попытки остаются на устройстве вне экспорта и резервной копии. Изменение времени, чатов, текста или импорт отключают автоответ. Удаление данных MaTcha очищает локальный журнал.
+
+Загрузчик, сохранение удалённых сообщений и полная замена интерфейса TikTok в выпуск не входят. Сервис значков требует отдельного развёртывания.
 
 ## English
 
-**What works now**
-- Country, mobile network and language for a TikTok with the MaTcha patch
-- Feed, player, appearance and ghost mode settings, saved on your phone
-- Plain Material 3: light and dark themes, custom accent colour and Material You
-- A preview of TikTok's bottom bar in Fluent style
-- A daily streak reminder (you send the messages yourself)
-- Settings export and import
-- Update checks through GitHub
-- Russian and English
-
-**What's next:** patches for the other settings. You apply them to your own copy of TikTok. This project doesn't publish a modified TikTok APK.
-
-**Install:** download the APK from [Releases](https://github.com/feath3red/matcha/releases). You need Android 8.0 or newer.
+Experimental Android companion and ReVanced bundle. Install both from the same build. SIM overrides do not change IP or account region. Filtering, badges and video styling depend on runtime model and widget names. Privacy controls are conditional and do not guarantee anonymity. Optional daily replies require notification access and live compatible direct reply notifications. No production TikTok version is certified.
 
 ## Build
 
@@ -65,35 +78,16 @@ On Windows, a long folder path can break the build. Use a short path, or add `-P
 `./gradlew :patches:bundle` writes the bundle to `patches/build/libs`. Apply it to your own TikTok APK with [ReVanced CLI](https://github.com/ReVanced/revanced-cli) 6:
 
 ```bash
-java -jar revanced-cli.jar patch -b -p matcha-patches-0.1.0.rvp tiktok.apk
+java -jar revanced-cli.jar patch -b -p matcha-patches-0.2.0.rvp tiktok.apk
 ```
 
 `-b` skips the signature check, because this bundle isn't signed. Install MaTcha before you open the patched TikTok.
 
 The build downloads ReVanced CLI from its GitHub release, checks its SHA-256, and uses the patcher inside it.
 
-| Setting | State |
-| --- | --- |
-| Region and language | Patch works on the stand-in app. Not tested on TikTok |
-| Feed filters, ad reads in subtitles, ghost mode, deleted messages | Logic written and tested. No patch connects it to TikTok |
-| Clean downloads, seek bar, motion blur, like colour, avatars | Not started inside TikTok |
-
-The missing patches need a specific TikTok version to work from, because TikTok's own code is obfuscated.
-
-The region patch changes what Android tells TikTok. It doesn't change your account region or IP address, which TikTok can also use.
-
 ## Server
 
-[`server/`](server) is a Cloudflare Worker for badges, announcements and the shared ad keyword list. It isn't deployed, and the app doesn't use it yet.
-
-```bash
-cd server
-npm test
-npx wrangler deploy
-npx wrangler secret put ADMIN_TOKEN
-```
-
-`ADMIN_TOKEN` must be a random secret of at least 32 characters. Never commit it or put it in the app.
+See [Worker setup and limits](server/README.md). The directory is public. Never commit administrator emails or credentials.
 
 ## Notes
 

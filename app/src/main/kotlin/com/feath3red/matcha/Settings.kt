@@ -42,7 +42,11 @@ class Settings(private val prefs: SharedPreferences) : Config {
         val root = JSONObject(text)
         require(root.optString("app") == "matcha") { "Not a MaTcha settings file" }
         val body = root.getJSONObject("settings")
-        return Keys.all.count { key -> key.parse(body.opt(key.id))?.let { put(key, it) } != null }
+        return Keys.all.count { key ->
+            // An imported preset must never silently opt someone into another server.
+            if (key === Keys.badgeServer && body.opt(key.id) != this[Keys.badgeServer]) return@count false
+            key.parse(body.opt(key.id))?.let { put(key, it) } != null
+        }
     }
 
     companion object {

@@ -65,6 +65,10 @@ object Keys {
     val regionOperator = Operator("region_operator").add()
     val regionLanguage = Flag("region_language", true).add()
 
+    val badgeServer = Words("badge_server").add()
+    val particles = Flag("badge_particles", true).add()
+    val maxAgeDays = Num("max_age_days", 0, 0..3650).add()
+
     // Feed
     val hideAds = Flag("hide_ads", true).add()
     val hideLive = Flag("hide_live").add()

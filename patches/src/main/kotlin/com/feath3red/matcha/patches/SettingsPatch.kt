@@ -36,13 +36,21 @@ internal val settingsPatch = bytecodePatch {
     dependsOn(manifestPatch)
     extendWith("matcha/hooks.rve")
     apply {
+        val capabilities = guardSignals().toMutableSet()
+        if (filterRecommendations() > 0) capabilities.add("feed")
+        java.util.logging.Logger.getLogger("MaTcha").info("Matched optional hooks: $capabilities")
+        val report = capabilities.joinToString("\n") { "invoke-static {}, ${HOOKS}Privacy;->has$it()V" }
         val start = classDefs["L${applicationClass.replace('.', '/')};"]
         val owner = generateSequence<ClassDef>(start) { type -> type.superclass?.let { classDefs[it] } }
             .firstOrNull { type -> type.methods.any { it.name == "attachBaseContext" } }
             ?: throw PatchException("$applicationClass has no attachBaseContext")
         classDefs.getOrReplaceMutable(owner).methods.first { it.name == "attachBaseContext" }.addInstructions(
             0,
-            "invoke-static/range { p1 .. p1 }, ${HOOKS}Matcha;->start(Landroid/content/Context;)V",
+            """
+                $report
+                invoke-static/range { p1 .. p1 }, ${HOOKS}Matcha;->start(Landroid/content/Context;)V
+                invoke-static/range { p0 .. p0 }, ${HOOKS}ReleaseBanner;->install(Landroid/app/Application;)V
+            """,
         )
     }
 }

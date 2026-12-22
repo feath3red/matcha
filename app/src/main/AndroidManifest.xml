@@ -30,11 +30,20 @@
             android:name=".ConfigProvider"
             android:authorities="com.feath3red.matcha.config"
             android:exported="true" />
+        <service android:name=".StreakReplies" android:exported="false"
+            android:label="@string/reply_title"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService"/>
+            </intent-filter>
+        </service>
         <receiver
             android:name=".StreakReminder"
             android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>

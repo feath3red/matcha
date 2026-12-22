@@ -14,6 +14,8 @@ val REGIONS = listOf(
     Region("KR", "ko", "45005"),
     Region("TR", "tr", "28601"),
     Region("KZ", "kk", "40101"),
+    Region("UA", "uk", "25503"),
+    Region("BY", "be", "25701"),
     Region("RU", "ru", "25001"),
 )
 
@@ -32,9 +34,9 @@ fun Config.region(): Region? {
 fun Region.locale(phone: Locale): Locale = Locale(language ?: phone.language, code)
 
 /** The new value of a request parameter, or null if this parameter doesn't describe the region. */
-fun Region.parameter(name: String): String? = when (name) {
-    "carrier_region", "sys_region", "region" -> code
-    "mcc_mnc" -> operator
+fun Region.parameter(name: String): String? = when (name.lowercase(Locale.ROOT)) {
+    "carrier_region", "sys_region", "region", "sim_region", "sim_country_iso", "carrier_region_v2" -> code
+    "mcc_mnc", "sim_operator" -> operator
     "app_language" -> language
     else -> null
 }

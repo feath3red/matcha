@@ -12,7 +12,6 @@ import com.feath3red.matcha.CONFIG_METHOD
 import com.feath3red.matcha.Config
 import com.feath3red.matcha.Keys
 import com.feath3red.matcha.Snapshot
-import kotlin.concurrent.thread
 
 /** Holds the settings inside TikTok. A problem here must never stop TikTok from starting. */
 object Matcha {
@@ -26,13 +25,16 @@ object Matcha {
     fun start(context: Context) = safely {
         val saved = context.getSharedPreferences("matcha_hooks", Context.MODE_PRIVATE)
         val resolver = context.contentResolver
-        if (saved.all.isEmpty()) {
-            // Wait once, so that the first launch already uses the chosen region.
-            refresh(resolver, saved)
-        } else {
-            config = Snapshot(saved.all)
-            thread { refresh(resolver, saved) }
+        config = Snapshot(saved.all)
+        // Region is consumed during startup. Read the provider before returning to TikTok.
+        refresh(resolver, saved)
+        safely {
+            val report = Bundle().apply {
+                putStringArrayList("supported", ArrayList(Privacy.installed))
+            }
+            resolver.call(uri, com.feath3red.matcha.PATCH_REPORT, null, report)
         }
+        safely { Badges.refresh(context) }
         safely {
             resolver.registerContentObserver(uri, true, object : ContentObserver(null) {
                 override fun onChange(selfChange: Boolean) = refresh(resolver, saved)

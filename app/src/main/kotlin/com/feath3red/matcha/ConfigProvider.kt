@@ -24,6 +24,30 @@ class ConfigProvider : ContentProvider() {
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
         // Android checks that this package really belongs to the caller.
         if (callingPackage !in TIKTOK_PACKAGES) throw SecurityException("Only TikTok can read MaTcha settings")
+        if (method == PATCH_REPORT) {
+            val app = requireNotNull(context)
+            val packageName = callingPackage ?: return null
+            @Suppress("DEPRECATION")
+            val info = app.packageManager.getPackageInfo(packageName, 0)
+            val allowed = Keys.ghost.map { it.id }.toSet() + "feed"
+            val matched = extras?.getStringArrayList("supported").orEmpty().filter { it in allowed }.toSet()
+            app.getSharedPreferences("patch_state", Context.MODE_PRIVATE).edit()
+                .putString("package", packageName).putLong("installed", info.lastUpdateTime)
+                .putStringSet("matched", matched).putLong("seen", System.currentTimeMillis()).apply()
+            return Bundle()
+        }
+        if (method == UPDATE_METHOD) {
+            if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return null
+            val release = LaunchUpdates.check() ?: return null
+            val app = requireNotNull(context)
+            val strings = localized(app, Settings.open(app))
+            return Bundle().apply {
+                putString("title", strings.getString(R.string.update_found, release.version))
+                putString("close", strings.getString(R.string.close))
+                putString("link", strings.getString(R.string.open_release))
+                putString("url", release.url)
+            }
+        }
         return if (method == CONFIG_METHOD) Settings.open(requireNotNull(context)).toBundle() else null
     }
 

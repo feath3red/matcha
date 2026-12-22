@@ -15,6 +15,8 @@ object RegionHooks {
     // Android reports country codes in lower case.
     private val country get() = region?.code?.lowercase(Locale.ROOT)
 
+    @JvmStatic fun getCountryIso(info: android.telephony.SubscriptionInfo): String? = country ?: info.countryIso
+
     @JvmStatic fun getSimCountryIso(phone: TelephonyManager): String? = country ?: phone.simCountryIso
     @JvmStatic fun getNetworkCountryIso(phone: TelephonyManager): String? = country ?: phone.networkCountryIso
     @JvmStatic fun getNetworkCountryIso(phone: TelephonyManager, slot: Int): String? = country ?: phone.getNetworkCountryIso(slot)

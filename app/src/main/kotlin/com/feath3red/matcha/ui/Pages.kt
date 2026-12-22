@@ -35,7 +35,7 @@ private fun labels(vararg ids: Int) = ids.map { stringResource(it) }
 
 @Composable
 fun FeedPage(settings: Settings) {
-    Notice(null, stringResource(R.string.preview_short))
+    Notice(null, stringResource(R.string.feed_status))
     Section(R.string.hide_section) {
         FlagRow(settings, Keys.hideAds, R.string.hide_ads)
         FlagRow(settings, Keys.hideLive, R.string.hide_live)
@@ -43,6 +43,7 @@ fun FeedPage(settings: Settings) {
         FlagRow(settings, Keys.hideStories, R.string.hide_stories)
     }
     Section(R.string.limits_section) {
+        NumberRow(settings, Keys.maxAgeDays, R.string.age_limit)
         NumberRow(settings, Keys.minLikes, R.string.min_likes)
         NumberRow(settings, Keys.minViews, R.string.min_views)
         NumberRow(settings, Keys.minSeconds, R.string.min_seconds)
@@ -60,7 +61,7 @@ fun FeedPage(settings: Settings) {
 @Composable
 fun LookPage(settings: Settings) {
     val colors = MaterialTheme.colorScheme
-    Notice(null, stringResource(R.string.preview_short))
+    Notice(null, stringResource(R.string.look_status))
     Section(R.string.app_section) {
         ChoiceRow(settings, Keys.theme, labels(R.string.theme_system, R.string.theme_light, R.string.theme_dark))
         SwitchRow(
@@ -69,6 +70,24 @@ fun LookPage(settings: Settings) {
         ) { settings[Keys.dynamicColor] = it }
         ColorRow(settings, Keys.accent, R.string.accent)
         ColorRow(settings, Keys.likeColor, R.string.like_color)
+    }
+    Section(R.string.badges) {
+        BadgePreview(settings)
+        WordsRow(settings, Keys.badgeServer, R.string.badge_server, R.string.badge_hint)
+        FlagRow(settings, Keys.particles, R.string.badge_particles)
+        val origin = badgeOrigin(settings[Keys.badgeServer])
+        val context = LocalContext.current
+        if (origin != null) {
+            FilledTonalButton(
+                onClick = {
+                    try {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$origin/admin")))
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        android.widget.Toast.makeText(context, R.string.no_browser, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }, modifier = Modifier.padding(horizontal = 16.dp),
+            ) { Text(stringResource(R.string.badge_admin)) }
+        }
     }
     Section(R.string.tiktok_section) {
         TikTokBarPreview(settings[Keys.fluentTikTokBar], Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
@@ -108,7 +127,7 @@ fun LookPage(settings: Settings) {
 @Composable
 fun PlayerPage(settings: Settings) {
     val colors = MaterialTheme.colorScheme
-    Notice(null, stringResource(R.string.preview_short))
+    Notice(null, stringResource(R.string.player_status))
     Section(R.string.bar_section) {
         SeekBarPreview(
             settings[Keys.wavyBar], settings[Keys.waveHeight], settings[Keys.waveLength], settings[Keys.waveSpeed],
@@ -134,14 +153,15 @@ fun PlayerPage(settings: Settings) {
 
 @Composable
 fun GhostPage(settings: Settings) {
-    Notice(null, stringResource(R.string.preview_short))
+    val matched = patchInfo(LocalContext.current)?.second.orEmpty()
+    Notice(null, stringResource(R.string.ghost_support, Keys.ghost.count { it.id in matched }))
     MatchaCard {
         Column(Modifier.padding(vertical = 6.dp)) {
-            FlagRow(settings, Keys.hideOnline, R.string.hide_online)
-            FlagRow(settings, Keys.hideRead, R.string.hide_read)
-            FlagRow(settings, Keys.hideStoryViews, R.string.hide_story_views)
-            FlagRow(settings, Keys.hideProfileViews, R.string.hide_profile_views)
-            FlagRow(settings, Keys.hideTyping, R.string.hide_typing)
+            PrivacyRow(settings, Keys.hideOnline, R.string.hide_online, matched)
+            PrivacyRow(settings, Keys.hideRead, R.string.hide_read, matched)
+            PrivacyRow(settings, Keys.hideStoryViews, R.string.hide_story_views, matched)
+            PrivacyRow(settings, Keys.hideProfileViews, R.string.hide_profile_views, matched)
+            PrivacyRow(settings, Keys.hideTyping, R.string.hide_typing, matched)
         }
     }
 }
@@ -179,6 +199,7 @@ fun StreakPage(settings: Settings) {
     val resources = LocalResources.current
     var picking by rememberSaveable { mutableStateOf(false) }
     fun turn(on: Boolean) {
+        if (!on) ReplyStore(context).disable()
         settings[Keys.streakReminder] = on
         StreakReminder.schedule(context, settings)
     }
@@ -213,6 +234,7 @@ fun StreakPage(settings: Settings) {
             }
         }
     }
+    ReplyPanel(settings)
     if (picking) {
         val minute = settings[Keys.streakMinute]
         val state = rememberTimePickerState(minute / 60, minute % 60, is24Hour = true)
@@ -221,6 +243,7 @@ fun StreakPage(settings: Settings) {
             text = { TimeInput(state) },
             confirmButton = {
                 TextButton({
+                    ReplyStore(context).disable()
                     settings[Keys.streakMinute] = state.hour * 60 + state.minute
                     StreakReminder.schedule(context, settings)
                     picking = false
@@ -251,6 +274,7 @@ fun GeneralPage(settings: Settings, onLanguageChanged: () -> Unit) {
         try {
             val stream = context.contentResolver.openInputStream(uri) ?: throw IOException("No stream")
             val language = settings[Keys.language]
+            ReplyStore(context).disable()
             val count = settings.import(stream.bufferedReader().use { it.readText() })
             StreakReminder.schedule(context, settings)
             toast(context, resources.getString(R.string.imported, count))
