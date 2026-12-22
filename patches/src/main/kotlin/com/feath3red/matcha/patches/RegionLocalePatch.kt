@@ -42,7 +42,7 @@ private val replacements = mapOf(
     "$LOCALE->getDefault($CATEGORY)$LOCALE" to hook("getDefault", listOf(CATEGORY), LOCALE),
 )
 
-private fun Instruction.replacement(): MethodReference? {
+private fun Instruction.replacement(caller: Method): MethodReference? {
     val method = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return null
     if (method.definingClass == "Landroid/widget/TextView;" &&
         (opcode == Opcode.INVOKE_VIRTUAL || opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
@@ -54,12 +54,18 @@ private fun Instruction.replacement(): MethodReference? {
         method.name == "setProgress" && method.parameterTypes.map { it.toString() } == listOf("I")) {
         return ImmutableMethodReference("${HOOKS}Player;", "progress", listOf(method.definingClass, "I"), "V")
     }
+    if (method.definingClass == "Landroid/media/PlaybackParams;" && method.name == "setSpeed" &&
+        method.parameterTypes.singleOrNull()?.toString() == "F" &&
+        (opcode == Opcode.INVOKE_VIRTUAL || opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+        listOf("longpress", "longclick", "holdspeed").any { it in (caller.definingClass + caller.name).lowercase() }) {
+        return ImmutableMethodReference("${HOOKS}Hold;", "speed", listOf(method.definingClass, "F"), method.definingClass)
+    }
     // Skips the string work for every unrelated call.
     if (method.definingClass != PHONE && method.definingClass != SIM && method.definingClass != LOCALE) return null
     return replacements["${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"]
 }
 
-private fun Method.hasMatchaCalls() = implementation?.instructions?.any { it.replacement() != null } == true
+private fun Method.hasMatchaCalls() = implementation?.instructions?.any { it.replacement(this) != null } == true
 
 /** Swaps every matching call for a static one with the same registers. Returns how many were swapped. */
 private fun BytecodePatchContext.replaceCalls(): Int {
@@ -68,7 +74,7 @@ private fun BytecodePatchContext.replaceCalls(): Int {
         classDefs.getOrReplaceMutable(type).methods.filter { it.hasMatchaCalls() }.forEach { method ->
             val code = method.implementation!!
             code.instructions.toList().forEachIndexed { index, call ->
-                val target = call.replacement() ?: return@forEachIndexed
+                val target = call.replacement(method) ?: return@forEachIndexed
                 val swapped = when (call) {
                     is Instruction35c -> BuilderInstruction35c(
                         Opcode.INVOKE_STATIC, call.registerCount,
@@ -120,7 +126,6 @@ val regionLocalePatch = bytecodePatch(
     dependsOn(settingsPatch)
     apply {
         val log = Logger.getLogger("MaTcha")
-        if (filterRecommendations() == 0) log.warning("FeedItemList.getItems not found: feed filtering disabled")
         val calls = replaceCalls()
         if (calls == 0) throw PatchException("No compatible framework calls")
         log.info("Replaced $calls framework calls")
@@ -128,7 +133,7 @@ val regionLocalePatch = bytecodePatch(
     }
 }
 
-private fun BytecodePatchContext.filterRecommendations(): Int {
+internal fun BytecodePatchContext.filterRecommendations(): Int {
     val model = classDefs["Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;"] ?: return 0
     val getter = classDefs.getOrReplaceMutable(model).methods.firstOrNull {
         it.name == "getItems" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/util/List;"
@@ -143,4 +148,44 @@ private fun BytecodePatchContext.filterRecommendations(): Int {
         """)
     }
     return returns.size
+}
+
+private val guards = mapOf(
+    "sendTypingIndicator" to "typing", "sendTypingStatus" to "typing",
+    "sendReadReceipt" to "read", "sendReadAck" to "read",
+    "reportStoryView" to "story", "sendStoryView" to "story",
+    "reportProfileView" to "profile", "sendProfileView" to "profile",
+    "reportOnlineStatus" to "online", "sendOnlineStatus" to "online",
+)
+
+private fun Method.signalGuard(): String? {
+    val guard = guards[name] ?: return null
+    val code = implementation ?: return null
+    if (returnType != "V" || code.instructions.none()) return null
+    val parameters = parameterTypes.sumOf { if (it.toString() in listOf("J","D")) 2L else 1L }
+    // v0 must be a local, never the receiver or a parameter.
+    if (code.registerCount <= parameters + (if (accessFlags and 8 == 0) 1 else 0)) return null
+    return guard
+}
+
+internal fun BytecodePatchContext.guardSignals(): Set<String> {
+    val installed = mutableSetOf<String>()
+    classDefs.filter { type ->
+        (type.type.startsWith("Lcom/ss/android/ugc/aweme/") || type.type.startsWith("Lcom/bytedance/im/")) &&
+            type.methods.any { it.signalGuard() != null }
+    }.forEach { type ->
+        classDefs.getOrReplaceMutable(type).methods.forEach signal@{ method ->
+            val guard = method.signalGuard() ?: return@signal
+            method.addInstructions(0, """
+                invoke-static {}, ${HOOKS}Privacy;->$guard()Z
+                move-result v0
+                if-eqz v0, :continue_matcha
+                return-void
+                :continue_matcha
+                nop
+            """)
+            installed += guard
+        }
+    }
+    return installed
 }

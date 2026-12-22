@@ -67,6 +67,9 @@ object Badges {
     }
 
     @JvmStatic fun bind(view: TextView, text: CharSequence?) {
+        if (android.os.Looper.getMainLooper().isCurrentThread) {
+            try { Playback.caption(view, text) } catch (_: Exception) {}
+        }
         val badge = if (directory.isNotEmpty() && view !is EditText && text != null &&
             text.length in 3..25 && handle.matches(text)) directory[text.substring(1).lowercase()] else null
         if (badge == null || text == null) {

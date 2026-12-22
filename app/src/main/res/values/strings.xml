@@ -11,8 +11,8 @@
     <string name="save">Save</string>
     <string name="back">Back</string>
     <string name="version_line">v%1$s • early preview</string>
-    <string name="preview_title">Patch support</string>
-    <string name="preview_text">SIM region, filters and badges require a compatible patched TikTok build.</string>
+    <string name="preview_title">No patch signal yet</string>
+    <string name="preview_text">Open TikTok with the current MaTcha patch and return here. Installing settings alone does not change TikTok.</string>
     <string name="preview_short">This doesn\'t change TikTok yet. Your choices are saved for later.</string>
     <string name="feed">Feed</string>
     <string name="look">Appearance</string>
@@ -102,13 +102,13 @@
     <string name="imported">Settings loaded: %1$d</string>
     <string name="file_failed">Couldn\'t use this file</string>
     <string name="q1">Does MaTcha change TikTok now?</string>
-    <string name="a1">SIM region, filters and badges depend on the TikTok version.</string>
+    <string name="a1">After a patched launch the home screen reports TikTok version and feed support. Other features depend on the build.</string>
     <string name="q2">Will there be a ready-made modified TikTok?</string>
     <string name="a2">No. The plan is to publish only patches, which you apply to your own copy of TikTok.</string>
     <string name="q3">Can my account be banned?</string>
     <string name="a3">Yes, there is a risk. The patches break TikTok\'s rules.</string>
     <string name="q4">What does MaTcha collect?</string>
-    <string name="a4">When enabled, TikTok downloads the badge directory from your server. It sees your IP but receives no viewed usernames. Update checks use GitHub.</string>
+    <string name="a4">Updates use GitHub. Badges use your chosen server. Android notification access exposes all notifications. MaTcha handles eligible TikTok chats only. Choices and reply status remain local.</string>
     <string name="q5">Is this an official TikTok app?</string>
     <string name="a5">No. MaTcha is an independent project and has no connection to TikTok.</string>
     <string name="tiktok_section">TikTok design</string>
@@ -137,9 +137,9 @@
     <string name="badge_admin">Manage badges</string>
     <string name="no_browser">Browser unavailable</string>
     <string name="age_limit">Maximum age in days (0 for all)</string>
-    <string name="feed_status">Filters require a compatible patched build. Fully filtered batches are kept. Caption skipping is unavailable.</string>
-    <string name="look_status">The patch supports badges and wave color. Avatars and navigation are previews.</string>
-    <string name="player_status">Wave requires a compatible video SeekBar and Material 3. Other playback controls are previews.</string>
+    <string name="feed_status">Requires compatible hooks. Fully filtered batches remain visible. Matching caption keywords seek forward 4 seconds on supported players.</string>
+    <string name="look_status">Restart TikTok after changes. Styling requires recognized widgets. Complex avatar masks require Android 13.</string>
+    <string name="player_status">Wave and auto-scroll require compatible video controls. Hold speed depends on the player. Breaks use time in the foreground.</string>
     <string name="reply_title">Streaks · Auto reply</string>
     <string name="reply_about">Android 9+. Notification access can expose all phone notifications. MaTcha checks only TikTok direct chats with quick reply. Names and selections stay on this device. Incoming texts are never saved. Keep the notification active and refresh the list.</string>
     <string name="reply_access">Notification access</string>
@@ -153,4 +153,9 @@
     <string name="reply_confirm">Send “%2$s” daily to selected chats (%1$s) when a recent quick reply is available? MaTcha cannot detect manual streak renewals.</string>
     <string name="reply_count">Sent to TikTok for processing: %1$d. Check streaks in your chats.</string>
     <string name="reply_legend">↗ passed to TikTok · × failed · — no new reply action · ? unknown. Delivery and streak renewal are unconfirmed. Editing time, chats or text disables automatic replies.</string>
+    <string name="linked_title">Patch detected · TikTok %1$s</string>
+    <string name="feed_found">Feed method found. Other controls depend on the build and its widgets.</string>
+    <string name="feed_missing">Feed method missing. Recommendation filters unavailable.</string>
+    <string name="ghost_support">Recognized %1$d of 5 handlers. Other signals may still be sent. Privacy is not guaranteed.</string>
+    <string name="guard_missing">No compatible handler found</string>
 </resources>

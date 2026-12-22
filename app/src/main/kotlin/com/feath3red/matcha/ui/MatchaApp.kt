@@ -122,6 +122,7 @@ private fun Page(@StringRes title: Int, onBack: () -> Unit, content: @Composable
 private fun HomePage(settings: Settings, scroll: ScrollState, update: Release?, dismiss: () -> Unit, open: (Screen) -> Unit) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
+    val supported = patchInfo(context)?.second.orEmpty()
     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
         Column(Modifier.background(colors.primaryContainer)) {
             Hero()
@@ -160,11 +161,11 @@ private fun HomePage(settings: Settings, scroll: ScrollState, update: Release?, 
                 ) { open(Screen.Region) }
                 ActionRow(
                     R.drawable.ic_ghost, stringResource(R.string.ghost),
-                    stringResource(R.string.ghost_count, Keys.ghost.count { settings[it] }, Keys.ghost.size),
+                    stringResource(R.string.ghost_count, Keys.ghost.count { settings[it] && it.id in supported }, Keys.ghost.size),
                 ) { open(Screen.Ghost) }
                 ActionRow(R.drawable.ic_tune, stringResource(R.string.general)) { open(Screen.General) }
             }
-            Notice(stringResource(R.string.preview_title), stringResource(R.string.preview_text))
+            PatchNotice()
             SectionTitle(R.string.community)
             MatchaCard {
                 ActionRow(R.drawable.ic_send, stringResource(R.string.telegram)) {

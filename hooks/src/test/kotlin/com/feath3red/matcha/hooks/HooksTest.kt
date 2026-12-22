@@ -102,4 +102,34 @@ class HooksTest {
         assertNotSame(previous, video.progressDrawable)
         assertEquals(35, video.progress)
     }
+
+    @Test fun videoBoundariesAndHold() {
+        assertTrue(Playback.completed(.99f, 1f))
+        assertTrue(Playback.completed(.98f, .01f))
+        assertFalse(Playback.completed(.1f, .2f))
+        assertFalse(Playback.completed(1f, 1f))
+        receive(Keys.holdSpeed.id to "3.0")
+        val params = android.media.PlaybackParams()
+        assertEquals(3f, Hold.speed(params, 2f).speed, .001f)
+        assertEquals(1f, Hold.speed(params, 1f).speed, .001f)
+    }
+
+    @Test fun privacySignalsAreIndependent() {
+        Matcha.accept(Bundle().apply { putBoolean(Keys.hideRead.id, true) }, saved)
+        assertTrue(Privacy.read())
+        assertFalse(Privacy.typing() || Privacy.profile() || Privacy.story() || Privacy.online())
+    }
+
+    @Test fun appearanceTargetsAndShapes() {
+        val activity = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().get()
+        val renderer = Appearance(activity)
+        val config = com.feath3red.matcha.Snapshot(mapOf(Keys.hideShop.id to true))
+        val tab = android.widget.TextView(activity)
+        renderer.style(tab, "tab_shop_textview", config)
+        assertEquals(android.view.View.GONE, tab.visibility)
+        val other = android.widget.TextView(activity)
+        renderer.style(other, "tab_friends_textview", config)
+        assertEquals(android.view.View.VISIBLE, other.visibility)
+        Keys.avatarShape.options.forEach { assertFalse(avatarPath(it, 64,64).isEmpty) }
+    }
 }

@@ -71,6 +71,11 @@ class BundleTest {
         assertTrue("${hooksPackage}Feed;->filter" in app.first { it.type.endsWith("/FeedItemList;") }.calls())
         assertTrue("${hooksPackage}Badges;->bind" in app.first { it.type.endsWith("/FixtureActivity;") }.calls())
         assertTrue("${hooksPackage}ReleaseBanner;->install" in app.first { it.type.endsWith("/BaseApp;") }.calls())
+        val signals = app.first { it.type.endsWith("/SignalFixture;") }.calls()
+        for (name in listOf("read", "typing", "online", "profile", "story")) {
+            assertEquals(1, signals.count { it == "${hooksPackage}Privacy;->$name" })
+        }
+        assertTrue("${hooksPackage}Hold;->speed" in signals)
         val request = app.first { it.type == "Lokhttp3/Request\$Builder;" }.calls()
         assertEquals(1, request.count { it == "${hooksPackage}RegionHooks;->url" })
         assertEquals(2, request.count { it == "${hooksPackage}RegionHooks;->header" })

@@ -12,3 +12,4 @@ fun badgeOrigin(raw: String): String? = raw.trim().trimEnd('/').lowercase().take
 }
 
 const val UPDATE_METHOD = "matcha_release"
+const val PATCH_REPORT = "patch_report"

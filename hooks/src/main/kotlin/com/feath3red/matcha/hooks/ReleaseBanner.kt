@@ -29,11 +29,16 @@ class ReleaseBanner private constructor() : Application.ActivityLifecycleCallbac
     }
 
     private var current = WeakReference<Activity>(null)
+    private val breaks = BreakTimer()
+    private var appearance: Appearance? = null
     private var started = false
     private var pending: Bundle? = null
 
     override fun onActivityResumed(activity: Activity) {
         current = WeakReference(activity)
+        breaks.resume(activity)
+        appearance?.stop()
+        appearance = Appearance(activity).also { it.start() }
         if (!started) {
             started = true
             val resolver = activity.contentResolver
@@ -100,7 +105,12 @@ class ReleaseBanner private constructor() : Application.ActivityLifecycleCallbac
     }
 
     override fun onActivityPaused(activity: Activity) {
-        if (activity === current.get()) current.clear()
+        breaks.pause(activity)
+        if (activity === current.get()) {
+            appearance?.stop()
+            appearance = null
+            current.clear()
+        }
     }
     override fun onActivityCreated(activity: Activity, state: Bundle?) {}
     override fun onActivityStarted(activity: Activity) {}

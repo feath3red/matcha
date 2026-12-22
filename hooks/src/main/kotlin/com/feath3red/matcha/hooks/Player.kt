@@ -14,6 +14,13 @@ object Player {
     @JvmStatic fun progress(bar: SeekBar, value: Int) {
         bar.progress = value
         if (!android.os.Looper.getMainLooper().isCurrentThread) return
+        if (!candidates.getOrPut(bar) {
+            val id = try { bar.resources.getResourceEntryName(bar.id) }
+                catch (_: android.content.res.Resources.NotFoundException) { "" }
+            val name = (id + "_" + bar.javaClass.simpleName).lowercase()
+            listOf("video", "player", "playback", "feed", "aweme").any { it in name }
+        }) return
+        try { Playback.tick(bar) } catch (_: Exception) {}
         val cfg = Matcha.config
         if (bar.progressDrawable is Wave) {
             if (!cfg[Keys.materialTikTok] || !cfg[Keys.wavyBar]) {
@@ -22,12 +29,6 @@ object Player {
             return
         }
         if (!cfg[Keys.materialTikTok] || !cfg[Keys.wavyBar]) return
-        if (!candidates.getOrPut(bar) {
-            val id = try { bar.resources.getResourceEntryName(bar.id) }
-                catch (_: android.content.res.Resources.NotFoundException) { "" }
-            val name = (id + "_" + bar.javaClass.simpleName).lowercase()
-            listOf("video", "player", "playback", "feed", "aweme").any { it in name }
-        }) return
         val original = bar.progressDrawable ?: return
         bar.progressDrawable = Wave(original, bar.resources.displayMetrics.density)
     }

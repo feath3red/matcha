@@ -153,14 +153,15 @@ fun PlayerPage(settings: Settings) {
 
 @Composable
 fun GhostPage(settings: Settings) {
-    Notice(null, stringResource(R.string.preview_short))
+    val matched = patchInfo(LocalContext.current)?.second.orEmpty()
+    Notice(null, stringResource(R.string.ghost_support, Keys.ghost.count { it.id in matched }))
     MatchaCard {
         Column(Modifier.padding(vertical = 6.dp)) {
-            FlagRow(settings, Keys.hideOnline, R.string.hide_online)
-            FlagRow(settings, Keys.hideRead, R.string.hide_read)
-            FlagRow(settings, Keys.hideStoryViews, R.string.hide_story_views)
-            FlagRow(settings, Keys.hideProfileViews, R.string.hide_profile_views)
-            FlagRow(settings, Keys.hideTyping, R.string.hide_typing)
+            PrivacyRow(settings, Keys.hideOnline, R.string.hide_online, matched)
+            PrivacyRow(settings, Keys.hideRead, R.string.hide_read, matched)
+            PrivacyRow(settings, Keys.hideStoryViews, R.string.hide_story_views, matched)
+            PrivacyRow(settings, Keys.hideProfileViews, R.string.hide_profile_views, matched)
+            PrivacyRow(settings, Keys.hideTyping, R.string.hide_typing, matched)
         }
     }
 }

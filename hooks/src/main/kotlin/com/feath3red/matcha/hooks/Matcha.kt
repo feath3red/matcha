@@ -28,6 +28,12 @@ object Matcha {
         config = Snapshot(saved.all)
         // Region is consumed during startup. Read the provider before returning to TikTok.
         refresh(resolver, saved)
+        safely {
+            val report = Bundle().apply {
+                putStringArrayList("supported", ArrayList(Privacy.installed))
+            }
+            resolver.call(uri, com.feath3red.matcha.PATCH_REPORT, null, report)
+        }
         safely { Badges.refresh(context) }
         safely {
             resolver.registerContentObserver(uri, true, object : ContentObserver(null) {
