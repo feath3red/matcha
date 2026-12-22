@@ -35,7 +35,7 @@ private fun labels(vararg ids: Int) = ids.map { stringResource(it) }
 
 @Composable
 fun FeedPage(settings: Settings) {
-    Notice(null, stringResource(R.string.preview_short))
+    Notice(null, stringResource(R.string.feed_status))
     Section(R.string.hide_section) {
         FlagRow(settings, Keys.hideAds, R.string.hide_ads)
         FlagRow(settings, Keys.hideLive, R.string.hide_live)
@@ -43,6 +43,7 @@ fun FeedPage(settings: Settings) {
         FlagRow(settings, Keys.hideStories, R.string.hide_stories)
     }
     Section(R.string.limits_section) {
+        NumberRow(settings, Keys.maxAgeDays, R.string.age_limit)
         NumberRow(settings, Keys.minLikes, R.string.min_likes)
         NumberRow(settings, Keys.minViews, R.string.min_views)
         NumberRow(settings, Keys.minSeconds, R.string.min_seconds)
@@ -69,6 +70,23 @@ fun LookPage(settings: Settings) {
         ) { settings[Keys.dynamicColor] = it }
         ColorRow(settings, Keys.accent, R.string.accent)
         ColorRow(settings, Keys.likeColor, R.string.like_color)
+    }
+    Section(R.string.badges) {
+        WordsRow(settings, Keys.badgeServer, R.string.badge_server, R.string.badge_hint)
+        FlagRow(settings, Keys.particles, R.string.badge_particles)
+        val origin = badgeOrigin(settings[Keys.badgeServer])
+        val context = LocalContext.current
+        if (origin != null) {
+            FilledTonalButton(
+                onClick = {
+                    try {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$origin/admin")))
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        android.widget.Toast.makeText(context, R.string.no_browser, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }, modifier = Modifier.padding(horizontal = 16.dp),
+            ) { Text(stringResource(R.string.badge_admin)) }
+        }
     }
     Section(R.string.tiktok_section) {
         TikTokBarPreview(settings[Keys.fluentTikTokBar], Modifier.padding(horizontal = 16.dp, vertical = 10.dp))

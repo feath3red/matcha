@@ -14,9 +14,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import java.util.logging.Logger
 
 private const val REGION = "${HOOKS}RegionHooks;"
+private const val SIM = "Landroid/telephony/SubscriptionInfo;"
 private const val PHONE = "Landroid/telephony/TelephonyManager;"
 private const val LOCALE = "Ljava/util/Locale;"
 private const val CATEGORY = "Ljava/util/Locale\$Category;"
@@ -30,6 +32,7 @@ private fun phoneHook(name: String, vararg parameters: String) =
 
 /** Android calls and what runs instead. Android's names can't be obfuscated, so these don't depend on TikTok's version. */
 private val replacements = mapOf(
+    "$SIM->getCountryIso()$TEXT" to hook("getCountryIso", listOf(SIM), TEXT),
     phoneHook("getSimCountryIso"),
     phoneHook("getNetworkCountryIso"),
     phoneHook("getNetworkCountryIso", "I"),
@@ -41,8 +44,13 @@ private val replacements = mapOf(
 
 private fun Instruction.replacement(): MethodReference? {
     val method = (this as? ReferenceInstruction)?.reference as? MethodReference ?: return null
+    if (method.definingClass == "Landroid/widget/TextView;" &&
+        (opcode == Opcode.INVOKE_VIRTUAL || opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+        method.name == "setText" && method.parameterTypes.map { it.toString() } == listOf("Ljava/lang/CharSequence;")) {
+        return ImmutableMethodReference("${HOOKS}Badges;", "bind", listOf(method.definingClass, "Ljava/lang/CharSequence;"), "V")
+    }
     // Skips the string work for every unrelated call.
-    if (method.definingClass != PHONE && method.definingClass != LOCALE) return null
+    if (method.definingClass != PHONE && method.definingClass != SIM && method.definingClass != LOCALE) return null
     return replacements["${method.definingClass}->${method.name}(${method.parameterTypes.joinToString("")})${method.returnType}"]
 }
 
@@ -101,15 +109,33 @@ private fun BytecodePatchContext.hookRequests(): Boolean {
 @Suppress("unused")
 val regionLocalePatch = bytecodePatch(
     name = "Region and language",
-    description = "Reports the country, mobile network and language chosen in the MaTcha app.",
+    description = "MaTcha SIM region, display badges and compatible feed filters.",
 ) {
     compatibleWith("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")
     dependsOn(settingsPatch)
     apply {
         val log = Logger.getLogger("MaTcha")
+        if (filterRecommendations() == 0) log.warning("FeedItemList.getItems not found: feed filtering disabled")
         val calls = replaceCalls()
         if (calls == 0) throw PatchException("The app never asks Android for its region")
-        log.info("Replaced $calls region calls")
+        log.info("Replaced $calls region and text calls")
         if (!hookRequests()) log.warning("OkHttp wasn't found, so request addresses aren't rewritten")
     }
+}
+
+private fun BytecodePatchContext.filterRecommendations(): Int {
+    val model = classDefs["Lcom/ss/android/ugc/aweme/feed/model/FeedItemList;"] ?: return 0
+    val getter = classDefs.getOrReplaceMutable(model).methods.firstOrNull {
+        it.name == "getItems" && it.parameterTypes.isEmpty() && it.returnType == "Ljava/util/List;"
+    } ?: return 0
+    val instructions = getter.implementation?.instructions?.toList() ?: return 0
+    val returns = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_OBJECT }
+    for (index in returns.reversed()) {
+        val r = (instructions[index] as OneRegisterInstruction).registerA
+        getter.addInstructions(index, """
+            invoke-static/range { v$r .. v$r }, ${HOOKS}Feed;->filter(Ljava/util/List;)Ljava/util/List;
+            move-result-object v$r
+        """)
+    }
+    return returns.size
 }

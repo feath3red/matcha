@@ -11,8 +11,8 @@
     <string name="save">Save</string>
     <string name="back">Back</string>
     <string name="version_line">v%1$s • early preview</string>
-    <string name="preview_title">Only the region is connected to TikTok</string>
-    <string name="preview_text">It needs a TikTok with the MaTcha patch. Other settings are only saved for now. The streak reminder works on its own.</string>
+    <string name="preview_title">Patch support</string>
+    <string name="preview_text">SIM region, filters and badges require a compatible patched TikTok build.</string>
     <string name="preview_short">This doesn\'t change TikTok yet. Your choices are saved for later.</string>
     <string name="feed">Feed</string>
     <string name="look">Appearance</string>
@@ -102,13 +102,13 @@
     <string name="imported">Settings loaded: %1$d</string>
     <string name="file_failed">Couldn\'t use this file</string>
     <string name="q1">Does MaTcha change TikTok now?</string>
-    <string name="a1">Only the region, and only in a TikTok you have patched with MaTcha. Other patches will come later.</string>
+    <string name="a1">SIM region, filters and badges depend on the TikTok version.</string>
     <string name="q2">Will there be a ready-made modified TikTok?</string>
     <string name="a2">No. The plan is to publish only patches, which you apply to your own copy of TikTok.</string>
     <string name="q3">Can my account be banned?</string>
     <string name="a3">Yes, there is a risk. The patches break TikTok\'s rules.</string>
     <string name="q4">What does MaTcha collect?</string>
-    <string name="a4">None. Settings stay on your phone, and only TikTok can read them. The app contacts GitHub only when you check for updates.</string>
+    <string name="a4">When enabled, TikTok downloads the badge directory from your server. It sees your IP but receives no viewed usernames. Update checks use GitHub.</string>
     <string name="q5">Is this an official TikTok app?</string>
     <string name="a5">No. MaTcha is an independent project and has no connection to TikTok.</string>
     <string name="tiktok_section">TikTok design</string>
@@ -130,4 +130,12 @@
     <string name="region_operator_hint">5 or 6 digits. Without it, TikTok sees no operator.</string>
     <string name="region_language">Region language</string>
     <string name="region_language_sub">For the listed countries. Otherwise the phone\'s language stays.</string>
+    <string name="badges">MaTcha badges</string>
+    <string name="badge_server">Badge server URL</string>
+    <string name="badge_hint">https://name.subdomain.workers.dev · Leave blank to disable. Restart TikTok to download the directory without sending usernames.</string>
+    <string name="badge_particles">Badge particles</string>
+    <string name="badge_admin">Manage badges</string>
+    <string name="no_browser">Browser unavailable</string>
+    <string name="age_limit">Maximum age in days (0 for all)</string>
+    <string name="feed_status">Filters require a compatible patched build. Fully filtered batches are kept. Caption skipping is unavailable.</string>
 </resources>

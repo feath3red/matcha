@@ -10,8 +10,8 @@
     <string name="save">Сохранить</string>
     <string name="back">Назад</string>
     <string name="version_line">v%1$s • ранняя версия</string>
-    <string name="preview_title">К TikTok подключён только регион</string>
-    <string name="preview_text">Для этого нужен TikTok с патчем MaTcha. Остальные настройки пока просто сохраняются. Напоминание об огоньках работает отдельно.</string>
+    <string name="preview_title">Возможности патча</string>
+    <string name="preview_text">Регион SIM, фильтры ленты и значки требуют патча MaTcha. Поддержка зависит от версии TikTok.</string>
     <string name="preview_short">Пока это не меняет TikTok. Ваш выбор сохранится на будущее.</string>
     <string name="feed">Лента</string>
     <string name="look">Внешний вид</string>
@@ -101,13 +101,13 @@
     <string name="imported">Загружено настроек: %1$d</string>
     <string name="file_failed">Не удалось использовать этот файл</string>
     <string name="q1">MaTcha уже меняет TikTok?</string>
-    <string name="a1">Пока только регион, и только в TikTok, к которому вы применили патч MaTcha. Остальные патчи появятся позже.</string>
+    <string name="a1">Регион SIM, фильтры и значки зависят от версии TikTok.</string>
     <string name="q2">Будет ли готовый изменённый TikTok?</string>
     <string name="a2">Нет. Мы планируем публиковать только патчи, а применять их вы будете к своей копии TikTok.</string>
     <string name="q3">Могут ли заблокировать аккаунт?</string>
     <string name="a3">Да, риск есть. Патчи нарушают правила TikTok.</string>
     <string name="q4">Какие данные собирает MaTcha?</string>
-    <string name="a4">Никаких. Настройки хранятся на телефоне, и прочитать их может только TikTok. Приложение обращается к GitHub, только когда вы проверяете обновления.</string>
+    <string name="a4">При включении значков TikTok загружает общий список с указанного сервера. Сервер видит IP, но не получает список просмотренных профилей. Обновления проверяются через GitHub.</string>
     <string name="q5">Это официальное приложение TikTok?</string>
     <string name="a5">Нет. MaTcha — независимый проект, не связанный с TikTok.</string>
     <string name="tiktok_section">Дизайн TikTok</string>
@@ -129,4 +129,12 @@
     <string name="region_operator_hint">5 или 6 цифр. Без него TikTok не увидит оператора.</string>
     <string name="region_language">Язык региона</string>
     <string name="region_language_sub">Для стран из списка. Иначе остаётся язык телефона.</string>
+    <string name="badges">Значки MaTcha</string>
+    <string name="badge_server">Адрес сервера значков</string>
+    <string name="badge_hint">https://имя.поддомен.workers.dev · Пусто — выключено. После перезапуска TikTok загрузит общий список без отправки ников.</string>
+    <string name="badge_particles">Искры вокруг значков</string>
+    <string name="badge_admin">Управление значками</string>
+    <string name="no_browser">Браузер не найден</string>
+    <string name="age_limit">Возраст видео в днях, максимум (0 — все)</string>
+    <string name="feed_status">Фильтры работают в совместимых версиях с патчем. Если скрыта вся подборка, она останется на экране. Пропуск интеграций пока недоступен.</string>
 </resources>

@@ -70,4 +70,22 @@ class HooksTest {
             assertNull(messages.find("1"))
         }
     }
+
+    class Post(private val stamp: Long) {
+        fun getCreateTime() = stamp
+        fun getDesc() = "summer"
+    }
+
+    @Test fun ageAndWords() {
+        val config = com.feath3red.matcha.Snapshot(mapOf(Keys.maxAgeDays.id to 2))
+        val now = 1800000000L
+        assertTrue(Feed.hidden(Post(now - 3*86400), config, now))
+        assertFalse(Feed.hidden(Post(now * 1000), config, now))
+        assertFalse(Feed.hidden(Any(), config, now))
+        receive(Keys.stopWords.id to "summer")
+        val mixed = listOf(Post(now), "keep")
+        assertEquals(listOf("keep"), Feed.filter(mixed))
+        val all = listOf(Post(now))
+        assertSame(all, Feed.filter(all))
+    }
 }
